@@ -97,6 +97,7 @@ type Props = {
 };
 type CardData = {
   card: CanvasNode;
+  allowLinks: boolean;
   edit: (id: string, value: string) => void;
   resize: (id: string, box: { x: number; y: number; width: number; height: number }) => void;
   open: (uri: string) => void;
@@ -160,7 +161,7 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
               file.fileType === 'audio' ? <audio src={file.resourceUri} controls className="nodrag" /> :
               file.fileType === 'markdown' && <MarkdownRenderer content={noteExcerpt(file.content, n.subpath)} baseUri={n.file} />}</>)}
         {n.type === 'link' && <div className="free-link"><i className="codicon codicon-link" />
-          {/^https?:\/\//i.test(n.url) ? <a className="nodrag" href={n.url}>{n.url}</a> : n.url}</div>}
+          {data.allowLinks && /^https?:\/\//i.test(n.url) ? <a className="nodrag" href={n.url}>{n.url}</a> : n.url}</div>}
       </div>}
   </div>;
 }
@@ -247,7 +248,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
         selected: selected.has(card.id), width: card.width, height: card.height,
         zIndex: card.type === 'group' ? -1 : 1,
         data: {
-          card, open: uri => send({ type: 'openFile', uri }),
+          card, allowLinks: localFiles, open: uri => send({ type: 'openFile', uri }),
           resize: (id, { x, y, width, height }) => patch(id, { x, y, width, height }),
           edit: (id, value) => patch(id, card.type === 'group' ? { label: value } :
             card.type === 'link' ? { url: value } : { text: value }),

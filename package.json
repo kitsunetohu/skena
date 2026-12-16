@@ -42,8 +42,14 @@
   "extensionKind": [
     "workspace"
   ],
-  "activationEvents": [],
-  "main": "./dist/extension.js",
+  "activationEvents": ["onLanguage:jsoncanvas"],
+  "main": "./dist/activation.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "受限模式只编辑当前 JSON Canvas，不执行代码、加载引用文件、访问 AI 或启动 MCP。"
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -76,42 +82,52 @@
     "commands": [
       {
         "command": "skena.openCanvas",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Open Canvas"
       },
       {
         "command": "skena.addNode",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Node from Vault"
       },
       {
         "command": "skena.quickSearch",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Quick Search Vault"
       },
       {
         "command": "skena.addTextNodeDown",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Below"
       },
       {
         "command": "skena.addTextNodeUp",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Above"
       },
       {
         "command": "skena.addTextNodeLeft",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Left"
       },
       {
         "command": "skena.addTextNodeRight",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Right"
       },
       {
         "command": "skena.addKernel",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Kernel"
       },
       {
         "command": "skena.newSection",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: New Section"
       },
       {
         "command": "skena.exportHtml",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Export canvas to HTML"
       }
     ],
@@ -120,43 +136,43 @@
         "command": "skena.addNode",
         "key": "ctrl+n",
         "mac": "cmd+n",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeDown",
         "key": "ctrl+shift+j",
         "mac": "cmd+shift+j",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeDown",
         "key": "ctrl+shift+down",
         "mac": "cmd+shift+down",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeUp",
         "key": "ctrl+shift+k",
         "mac": "cmd+shift+k",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeUp",
         "key": "ctrl+shift+up",
         "mac": "cmd+shift+up",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeLeft",
         "key": "ctrl+shift+left",
         "mac": "cmd+shift+left",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeRight",
         "key": "ctrl+shift+right",
         "mac": "cmd+shift+right",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       }
     ],
     "configuration": {

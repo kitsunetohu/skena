@@ -81,6 +81,20 @@ const webviewConfig = {
   },
 };
 
+// Keep restricted activation and rendering independent of the research runtime.
+const restrictedHost = {
+  ...baseOptions, entryPoints: ['src/extension/activation.ts'], outfile: 'dist/activation.js',
+  platform: 'node', format: 'cjs', target: 'node20', external: ['vscode', './extension.js'],
+};
+const restrictedView = {
+  ...webviewConfig, entryPoints: ['src/webview/restricted.tsx'], outfile: 'dist/restricted/canvas.js',
+  plugins: [{ name: 'isolated-markdown', setup(ctx) {
+    ctx.onResolve({ filter: /\/(useFileContent|MarkdownRenderer)$/ }, () => ({
+      path: require.resolve('./desktop/preview.jsx'),
+    }));
+  } }],
+};
+
 // - .mcp.json runs .vscode/skena-mcp.js, not dist/: copy the bundle there after every build so the
 //   MCP a Claude session talks to is the build it was packaged with (it was a May copy until 2026-09-09)
 const deployMcpServer = {
@@ -110,18 +124,22 @@ const mcpServerConfig = {
 };
 
 if (watch) {
-  const [extCtx, webCtx, mcpCtx] = await Promise.all([
+  const contexts = await Promise.all([
+    esbuild.context(restrictedHost),
+    esbuild.context(restrictedView),
     esbuild.context(extensionConfig),
     esbuild.context(webviewConfig),
     esbuild.context(mcpServerConfig),
   ]);
-  await Promise.all([extCtx.watch(), webCtx.watch(), mcpCtx.watch()]);
+  await Promise.all(contexts.map(ctx => ctx.watch()));
   copyPlotlyAsset();
   // - written once; a stylesheet edited while watching reaches the export after the next build
   buildExportAssets('.', 'dist/export-assets');
   console.log('Watching for changes...');
 } else {
   await Promise.all([
+    esbuild.build(restrictedHost),
+    esbuild.build(restrictedView),
     esbuild.build(extensionConfig),
     esbuild.build(webviewConfig),
     esbuild.build(mcpServerConfig),
