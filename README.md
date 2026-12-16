@@ -6,6 +6,14 @@
 
 [查看排列菜单](docs/pics/free-arrange.png) · [早期版本的 VS Code 全窗口示例](docs/pics/free-canvas.jpeg)
 
+## 与 ChatGPT 桌面端和 Cindy 共用本地画布
+
+安装[桌面插件](desktop/README.md)后，在 ChatGPT 本地对话中点击指向本机 `.canvas` 的文件链接，支持文件处理器的版本可以在右侧用 Skena Canvas 打开。也可在 ChatGPT 或 Cindy 对话中使用 `open_canvas` 并指定本地绝对路径。各端读写同一份磁盘文件，只有已保存的修改会同步。上传副本不会关联本地原件。
+
+选中一张卡片或分组，点「批注」，输入内容后按 Ctrl+Enter。原卡片通过连线指向黄色批注，首行是可搜索的 `## 💬 @agent [ ]`。点「标记完成」会改为绿色的 `[x]`，可以重新打开。桌面工具和 Skena 的 `canvas_list` 会列出待处理项。其他 Agent 可直接搜索 Markdown 标记并按连线追溯原卡片。批注本身不会自动唤醒 Agent。
+
+![桌面插件编辑器在浏览器测试中的批注示例](docs/pics/desktop-canvas.png)
+
 ## 打开和编辑
 
 1. 在 VS Code 打开包含 `.obsidian` 的笔记库根目录，再从资源管理器打开 `.canvas`。如果看到 JSON，选 **Reopen Editor With… → Skena Canvas**。也可以新建空白 `.canvas` 文件。
@@ -34,7 +42,7 @@
 
 ### 复现复杂画布测试
 
-运行 `npm run test:canvas`，再将 [三份画布及同目录附件](tests/fixtures/obsidian-canvas/README.md) 一起复制到测试工作区。分别检查嵌套分组、笔记与 SVG、96 节点和 109 条线的全图。保存后按 ID 核对坐标和连线，原件留作基准。
+运行 `npm run test:canvas`，再将 [四份画布及同目录附件](tests/fixtures/obsidian-canvas/README.md) 一起复制到测试工作区。分别检查嵌套分组、笔记与 SVG、96 节点和 109 条线的全图，以及批注与回复。保存后按 ID 核对坐标和连线，原件留作基准。
 
 ## 兼容范围和改动
 

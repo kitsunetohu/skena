@@ -5,6 +5,8 @@ src/**
 test/**
 tests/**
 scripts/**
+desktop/**
+dist/desktop/**
 .vscode/**
 .claude/**
 esbuild.config.mjs

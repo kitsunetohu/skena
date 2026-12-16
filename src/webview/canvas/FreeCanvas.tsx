@@ -6,6 +6,7 @@ import {
 } from '@xyflow/react';
 import type { CanvasData, CanvasEdge, CanvasNode, NodeSide, MsgCanvasSaved } from '../../shared/types';
 import { searchCards, noteExcerpt, cardColor, moveCards, alignSelection, duplicateSelection, expandSelection, groupSelection, ungroupSelection } from '../../shared/freeCanvas';
+import { annotation, annotate, updateNote } from '../../shared/annotations';
 import { merge3 } from '../../shared/canvasMerge';
 import { useFileContent } from '../hooks/useFileContent';
 import { MarkdownRenderer } from '../renderers/MarkdownRenderer';
@@ -88,6 +89,8 @@ function Tool({ icon, title, run, active, disabled }: {
 
 type Props = {
   canvas: CanvasData;
+  localFiles?: boolean;
+  readOnly?: boolean;
   version?: number;
   send: (message: unknown) => void;
   onFocus: (id: string | null) => void;
@@ -100,7 +103,8 @@ type CardData = {
 };
 type FlowCard = Node<CardData>;
 const sides = [Position.Left, Position.Top, Position.Right, Position.Bottom];
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),
+  byte => byte.toString(16).padStart(2, '0')).join('');
 
 function Card({ data, selected }: NodeProps<FlowCard>) {
   const n = data.card;
@@ -176,7 +180,7 @@ function flowEdge(e: CanvasEdge): Edge {
 
 // Keep transient selection, zoom and React Flow measurements out of JSON.
 // Only one save may be in flight; edits made meanwhile use its acknowledged version.
-export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
+export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, readOnly = false }: Props) {
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowCard>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const flow = useRef<ReactFlowInstance<FlowCard, Edge>>();
@@ -190,13 +194,15 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
   const [failed, setFailed] = useState(false);
   const [label, setLabel] = useState<CanvasEdge>();
 
-  const [locked, setLocked] = useState(false);
+  const [browse, setLocked] = useState(false);
+  const locked = readOnly || browse;
   const [snap, setSnap] = useState(false);
   const [shift, setShift] = useState(false);
   const [space, setSpace] = useState(false);
   const [map, setMap] = useState(false);
   const [menu, setMenu] = useState<Point>();
-  const [panel, setPanel] = useState<'align' | 'layout' | 'view' | 'color' | 'more' | 'search' | 'background' | 'help'>();
+  const [panel, setPanel] = useState<'note' | 'align' | 'layout' | 'view' | 'color' | 'more' | 'search' | 'background' | 'help'>();
+  const tools = localFiles ? blocks : blocks.filter(([type]) => type !== 'file' && type !== 'media');
   const [query, setQuery] = useState('');
   const picking = useRef<{ id: string; background: boolean }>();
   const copied = useRef<{ text: string; data: CanvasData }>();
@@ -207,6 +213,15 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
   const selectedEdges = edges.filter(e => e.selected);
   const wires = selectedEdges.map(e => e.id);
   const single = selected.length === 1 ? selected[0].data.card : undefined;
+  const note = annotation(single);
+  const draft = useRef<HTMLTextAreaElement>(null);
+  function addNote() {
+    const body = draft.current?.value.trim();
+    if (!single || !body || locked) return;
+    const id = newId();
+    commit(annotate(current.current, single, body, id, newId()), [id]);
+    requestAnimationFrame(() => fit([single.id, id]));
+  }
   const edge = !ids.length && wires.length === 1 ? current.current.edges.find(e => e.id === wires[0]) : undefined;
   const hasGroup = selected.some(n => n.data.card.type === 'group');
 
@@ -628,24 +643,29 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
       <Tool icon="undo" title="撤销 · Ctrl+Z" disabled={locked || !undo.current.length} run={() => history(true)} />
       <Tool icon="redo" title="重做 · Ctrl+Y" disabled={locked || !redo.current.length} run={() => history(false)} />
       <Tool icon="settings-gear" title="画布选项" active={panel === 'view'} run={() => toggle('view')} />
-      {locked && <Tool icon="lock" title="恢复编辑" active run={() => setLocked(false)} />}
+      {!readOnly && locked && <Tool icon="lock" title="恢复编辑" active run={() => setLocked(false)} />}
     </div>
     {panel === 'view' && <div className="free-popup free-view">
       <button disabled={!ids.length} onClick={() => { fit(ids); setPanel(undefined); }}>缩放至选区</button>
       <button onClick={() => { void flow.current?.zoomTo(1); setPanel(undefined); }}>恢复 100% 缩放</button>
       <button aria-pressed={map} onClick={() => setMap(!map)}>小地图{map && ' ✓'}</button>
       <button aria-pressed={snap} onClick={() => setSnap(!snap)}>网格吸附{snap && ' ✓'}</button>
-      <button onClick={() => { select([]); setLabel(undefined); setLocked(!locked); }}>{locked ? '恢复编辑' : '只读浏览'}</button>
+      {!readOnly && <button onClick={() => { select([]); setLabel(undefined); setLocked(!locked); }}>{locked ? '恢复编辑' : '只读浏览'}</button>}
       <button onClick={() => toggle('help')}>操作帮助</button>
     </div>}
 
     {!locked && hasSelection && <div className="free-selection">
       <small>{ids.length || wires.length} {ids.length ? '项' : '条线'}</small>
       {(single || edge) && <Tool icon="edit" title={edge ? '编辑连线文字' : '编辑或打开 · Enter'} run={edit} />}
+      {single && (note
+        ? <button onClick={() => commit(updateNote(current.current, note.id, !note.resolved))}>
+          {note.resolved ? '重新打开' : '标记完成'}</button>
+        : <button aria-expanded={panel === 'note'} title="给 Agent 留批注" onClick={() => toggle('note')}>
+          <i className="codicon codicon-comment" />批注</button>)}
       {ids.length > 1 && <button title="创建分组 · Ctrl+G" onClick={group}><LayoutIcon mode="group" />打组</button>}
       {hasGroup && <button title="解组 · Ctrl+Shift+G" onClick={ungroup}><LayoutIcon mode="ungroup" />解组</button>}
-      {single?.type === 'group' && <Tool icon="file-media" title="分组背景" run={() => toggle('background')} />}
-      {single?.type === 'file' && <Tool icon="replace" title="更换文件" run={() => chooseFiles(at(), false, single.id)} />}
+      {localFiles && single?.type === 'group' && <Tool icon="file-media" title="分组背景" run={() => toggle('background')} />}
+      {localFiles && single?.type === 'file' && <Tool icon="replace" title="更换文件" run={() => chooseFiles(at(), false, single.id)} />}
       {ids.length > 1 && <>
         <button aria-expanded={panel === 'align'} onClick={() => toggle('align')}><LayoutIcon mode="left" />对齐</button>
         <button aria-expanded={panel === 'layout'} onClick={() => toggle('layout')}><LayoutIcon mode="grid" />排列</button>
@@ -663,6 +683,15 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
         <span className="free-swatch" style={{ background: cardColor((single ?? edge)?.color) }} />
       </button>
       <Tool icon="ellipsis" title="更多操作" active={panel === 'more'} run={() => toggle('more')} />
+    </div>}
+    {!locked && single && panel === 'note' && <div key={single.id} className="free-popup free-note">
+      <textarea ref={draft} autoFocus aria-label="批注内容" placeholder="想让 Agent 关注什么？"
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Escape') setPanel(undefined);
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') addNote();
+        }} />
+      <button onClick={addNote}>添加 @agent 批注 <small>Ctrl+Enter</small></button>
     </div>}
     {!locked && hasSelection && panel === 'more' && <div className="free-popup">
       {!!ids.length && <>
@@ -719,7 +748,7 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
     {menu && <div className="free-popup free-menu" style={{
       left: Math.max(4, Math.min(menu.x, innerWidth - 205)), top: Math.max(4, Math.min(menu.y, innerHeight - 320)),
     }} onClick={() => setMenu(undefined)} onContextMenu={e => e.preventDefault()}>
-      {!hasSelection && blocks.map(([k,icon,name]) =>
+      {!hasSelection && tools.map(([k,icon,name]) =>
         <button key={k} onClick={() => add(k, at(menu))}><i className={'codicon codicon-' + icon} />添加{name}</button>)}
       {(single || edge) && <button onClick={edit}>编辑或打开</button>}
       {!!ids.length && <>
@@ -738,7 +767,7 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
       {hasSelection && <button onClick={() => remove()}>移除所选</button>}
     </div>}
     {!locked && <div className="free-tools">
-      {blocks.map(([type,icon,name]) =>
+      {tools.map(([type,icon,name]) =>
         <button key={type} title={'添加' + name + ' · 可拖出'} draggable
           onDragStart={e => { e.dataTransfer.setData('application/x-skena-card', type); e.dataTransfer.effectAllowed = 'copy'; }}
           onClick={() => type === 'group' && ids.length ? group() : add(type, at())}>

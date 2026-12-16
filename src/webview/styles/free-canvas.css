@@ -234,6 +234,17 @@
 .free-menu { transform: none; width: 185px; max-height: min(300px, 90vh); }
 .free-search, .free-help { left: auto; top: 68px; right: 64px; transform: none; width: min(285px, 68vw); padding: 12px; }
 .free-help { gap: 8px; }
+.free-note textarea {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 9px;
+  font: inherit;
+  width: min(300px, 68vw);
+  height: 76px;
+  resize: vertical;
+}
 .free-search input { padding: 8px; border-radius: 5px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); }
 .free-search [role=listbox] { overflow-y: auto; }
 .free-search button[aria-selected=true] { background: color-mix(in srgb, var(--violet) 14%, transparent); }

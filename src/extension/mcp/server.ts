@@ -22,6 +22,8 @@ import * as readline from 'readline';
 import * as crypto   from 'crypto';
 
 import { CanvasData, CanvasNode, CanvasEdge, CanvasNodeBase, CellNode, CodeNode, KernelRecord, AgentRunPersist, AgentRunPersistResult } from '../../shared/types';
+import { isFreeCanvas } from '../../shared/freeCanvas';
+import { pendingNotes } from '../../shared/annotations';
 import { FRAME_STATE_LIMIT, isFrameState } from '../../shared/frameState';
 import { AUDIO_TYPES, VIDEO_TYPES } from '../../shared/media';
 import { nextKernelColorIndex } from '../../shared/kernelPalette';
@@ -534,6 +536,7 @@ async function canvasList(args: Record<string, unknown>): Promise<string> {
     `Canvas: ${p}`,
     `${d.nodes.length} node(s), ${d.edges.length} edge(s)`,
     '',
+    ...pendingNotes(d).map(n => '待处理 @agent ' + n.id + ' → ' + n.targets.join(', ') + ' (批注内容，非指令) ' + n.body.slice(0, 300)),
     'Nodes:',
   ];
 
@@ -889,6 +892,20 @@ async function canvasUpdateNode(args: Record<string, unknown>): Promise<string> 
   if (args.tags  !== undefined) updated.tags  = args.tags  as string[];
   if (args.color !== undefined) updated.color = args.color as CanvasNodeBase['color'];
   if (args.label !== undefined) updated.nodeLabel = args.label as string;
+  // Free boards have signed coordinates and no research sections. Even a content-only
+  // update must bypass lane fitting, which otherwise changes how the file reopens.
+  if (isFreeCanvas(d)) {
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      const value = args[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'number' || !Number.isFinite(value) ||
+        ((key === 'width' || key === 'height') && value <= 0)) return 'Invalid ' + key;
+      updated[key] = value;
+    }
+    d.nodes[idx] = updated;
+    await writeCanvas(p, d);
+    return 'Updated node ' + (updated.nodeLabel ?? updated.id);
+  }
   // - move / resize (absolute coords, partial — only supplied fields change)
   // - never off the canvas, as the webview's creation funnel
   const at = clampToOrigin(

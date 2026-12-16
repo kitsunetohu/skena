@@ -36,6 +36,13 @@ for (const name of ['01-research', '02-media', '03-topology']) {
   });
 }
 
+test('collaboration fixture exposes a pending task as Markdown with a direct link', () => {
+  const { nodes, edges } = load('04-collaboration');
+  const note = nodes.find(n => n.text.startsWith('## 💬 @agent [ ]'));
+  assert.ok(note);
+  assert.ok(edges.some(e => e.toNode === note.id && e.fromNode === nodes[0].id && e.label === '批注'));
+});
+
 test('nested group retains two child groups, four cards and a cross-group edge', () => {
   const { nodes, edges } = load('01-research');
   const [outer, first, second, proposal] = nodes;
