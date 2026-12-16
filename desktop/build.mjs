@@ -7,13 +7,14 @@ import { zipSync } from 'fflate';
 process.chdir(dirname(fileURLToPath(import.meta.url)));
 const dist = resolve('../dist/desktop');
 const plugin = dist + '/plugins/skena-canvas';
-const version = '1.0.2';
+const version = '1.0.4';
 function json(file, data) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 }
 const base = { bundle: true, platform: 'node', target: 'node20', format: 'cjs', minify: true };
 await build({ ...base, entryPoints: ['chatgpt.mjs'], outfile: plugin + '/server.cjs' });
+await build({ ...base, entryPoints: ['local.mjs'], outfile: plugin + '/local.cjs' });
 await build({ ...base, entryPoints: ['worker.mjs'], outfile: dist + '/worker.cjs' });
 import { uri, tools } from './tools.mjs';
 const ui = await build({
@@ -34,7 +35,7 @@ const name = 'skena-canvas';
 json(plugin + '/.codex-plugin/plugin.json', { name, version,
   description: '在本地对话中打开和编辑 Obsidian .canvas，查找与回复 @agent 批注。',
   requires_local_executor: true, mcpServers: './.mcp.json', skills: './skills/',
-  interface: { displayName: 'Skena Canvas', shortDescription: '打开和编辑本地画布，处理批注' } });
+  interface: { displayName: 'Skena Canvas', capabilities: ['Interactive', 'Read', 'Write'], shortDescription: '打开和编辑本地画布，处理批注' } });
 json(plugin + '/.mcp.json', { mcpServers: { skena_canvas: { command: 'node', args: [resolve(plugin, 'server.cjs')] } } });
 json(dist + '/.agents/plugins/marketplace.json', { name: 'skena-local', interface: { displayName: 'Skena Local' },
   plugins: [{ name, source: { source: 'local', path: './plugins/' + name },
@@ -58,7 +59,7 @@ writeFileSync(dist + '/skena-canvas.cindy', zipSync({
 const files = { 'install.mjs': readFileSync('install.mjs'), 'README.md': readFileSync('README.md') };
 for (const file of ['.agents/plugins/marketplace.json', 'plugins/skena-canvas/.codex-plugin/plugin.json',
   'plugins/skena-canvas/skills/canvas/SKILL.md', 'plugins/skena-canvas/LICENSE',
-  'plugins/skena-canvas/server.cjs', 'plugins/skena-canvas/canvas.html']) {
+  'plugins/skena-canvas/server.cjs', 'plugins/skena-canvas/local.cjs', 'plugins/skena-canvas/canvas.html']) {
   files[file] = readFileSync(dist + '/' + file);
 }
 writeFileSync(dist + '/skena-chatgpt.zip', zipSync(files));

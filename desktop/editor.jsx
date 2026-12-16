@@ -12,6 +12,7 @@ import './editor.css';
 const app = new App({ name: 'Skena Canvas', version: '1.0.0' }, {}, { autoResize: false });
 const extensions = new OpenAIExtensions(app);
 let hostUri, readOnly = false;
+const local = document.body.hasAttribute('data-local');
 const root = createRoot(document.querySelector('main'));
 const status = document.querySelector('output');
 const reload = document.querySelector('#reload');
@@ -44,7 +45,13 @@ async function fileRpc(name, args) {
 }
 async function rpc(name, args) {
   if (hostUri) return fileRpc(name, { revision, ...args });
-  const r = await app.callServerTool({ name, arguments: { session, revision, ...args } });
+  const r = local ? await fetch('/canvas', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + session },
+    body: JSON.stringify({ name, revision, ...args }),
+  }).then(response => {
+    if (!response.ok) throw Error('链接无效，请重新打开画布。');
+    return response.json();
+  }) : await app.callServerTool({ name, arguments: { session, revision, ...args } });
   if (r.isError) throw Error(r.content?.[0]?.text || '操作失败，请重试。');
   if (!r.structuredContent?.revision) throw Error('宿主未返回文件版本。');
   return r;
@@ -164,7 +171,15 @@ app.ontoolresult = result => {
   void refresh();
   setInterval(() => refresh(), 3500);
 };
-app.connect().then(() => {
+if (local) {
+  session = location.hash.slice(1);
+  document.body.classList.add('side');
+  document.title = 'Skena Canvas';
+  if (session) {
+    void refresh();
+    setInterval(() => refresh(), 3500);
+  } else show('需要带有会话标识的本地链接');
+} else app.connect().then(() => {
   context(app.getHostContext() || {});
   if (!hostUri) void app.sendSizeChanged({ height: 570 });
 }).catch(e => show('无法连接本地宿主 · ' + e.message));

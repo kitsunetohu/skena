@@ -8,7 +8,7 @@
 
 ## 与 ChatGPT 桌面端和 Cindy 共用本地画布
 
-安装[桌面插件](desktop/README.md)后，在 ChatGPT 本地对话中点击指向本机 `.canvas` 的文件链接，支持文件处理器的版本可以在右侧用 Skena Canvas 打开。也可在 ChatGPT 或 Cindy 对话中使用 `open_canvas` 并指定本地绝对路径。各端读写同一份磁盘文件，只有已保存的修改会同步。上传副本不会关联本地原件。
+安装[桌面插件](desktop/README.md)后，建议让 Agent「用 Skena 在右侧浏览器打开这个画布」。直接点击文件有时只展示 JSON。在 ChatGPT 本地对话中点击指向本机 `.canvas` 的文件链接，支持文件处理器的版本可以在右侧用 Skena Canvas 打开。也可在 ChatGPT 或 Cindy 对话中使用 `open_canvas` 并指定本地绝对路径。各端读写同一份磁盘文件，只有已保存的修改会同步。上传副本不会关联本地原件。
 
 选中一张卡片或分组，点「批注」，输入内容后按 Ctrl+Enter。原卡片通过连线指向黄色批注，首行是可搜索的 `## 💬 @agent [ ]`。点「标记完成」会改为绿色的 `[x]`，可以重新打开。桌面工具和 Skena 的 `canvas_list` 会列出待处理项。其他 Agent 可直接搜索 Markdown 标记并按连线追溯原卡片。批注本身不会自动唤醒 Agent。
 

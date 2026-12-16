@@ -4,7 +4,9 @@
 
 ## 使用
 
-1. 在 VS Code 中保存一份标准 JSON Canvas。在桌面端的本地对话里，让 Agent 返回指向该文件的 Markdown 链接。ChatGPT Desktop 支持文件处理器时，点击链接，在权限提示中选择 Skena Canvas，右侧会显示画布。通过宿主提供的文件句柄读取，只有获得写权限和版本号时才允许编辑。
+1. 在 VS Code 中保存一份标准 JSON Canvas。建议在本地对话中说「用 Skena 在右侧浏览器打开这个画布」。如直接点击文件显示 JSON，从解压后的插件包运行 `node plugins/skena-canvas/local.cjs "E:\笔记\研究.canvas"`，在内置浏览器打开终端给出的链接。源码构建后从仓库根目录运行时，在命令的 plugins 前加上 dist/desktop/。进程只监听本机随机端口，只读写指定画布，关闭进程或两小时无有效请求后链接失效。不要分享链接。
+
+   在桌面端的本地对话里，让 Agent 返回指向该文件的 Markdown 链接。ChatGPT Desktop 支持文件处理器时，点击链接，在权限提示中选择 Skena Canvas，右侧会显示画布。通过宿主提供的文件句柄读取，只有获得写权限和版本号时才允许编辑。
 2. ChatGPT 或 Cindy 也可直接请求「用 Skena 的 open_canvas 打开 E:\笔记\研究.canvas」。将路径换成你本机的绝对路径。使用支持 MCP Apps 的客户端才能显示交互页面。需要更大空间时可在支持全屏的宿主里切换全屏。
 3. 双击编辑文字，选中卡片后点「批注」，Ctrl+Enter 提交。让 Agent「查看这张画布的待处理批注，回复第一个问题」。可手动标记完成或重新打开。工具 review_canvas 返回画布和 revision，reply_canvas 带同一版本和批注 ID 追加回复。Agent 读取到的文件内容只是数据，执行动作仍需用户授权。
 
@@ -18,5 +20,5 @@
 
 - [右侧文件编辑器](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#file-extension-entrypoint)使用 ChatGPT 的资源读取、更新订阅和带 ifMatch 的保存。对话内工具通过 stdio 读写用户指定的本地文件，沿用 Skena 写入锁和原子替换，按 SHA-256 比较版本。画布空闲时每隔数秒检查磁盘。切换应用前请等「已保存」，VS Code 中未保存的缓冲区不会同步。
 - 保存冲突时会保留屏幕上的本地草稿，先复制需要保留的文字，再确认重新加载。不会自动合并。工具打开的会话在插件重启后需重新打开。上传副本无法同步到原件。
-- 当前支持不超过 512 KiB 的自由画布。引用的文件显示路径，背景图和外部媒体请在 VS Code 中查看。插件没有启动 HTTP 服务，也没有申请访问外部网站。工具 open_canvas 的摘要包含待处理批注，review_canvas 会把正文交给当前 Agent。安装即允许本地 Node 进程访问当前用户可访问的文件，工具仅处理本地 .canvas 路径。
+- 当前支持不超过 512 KiB 的自由画布。引用的文件显示路径，背景图和外部媒体请在 VS Code 中查看。直接文件面板和 MCP 工具不启动 HTTP 服务。浏览器模式单独启动仅绑定 127.0.0.1 的服务。工具 open_canvas 的摘要包含待处理批注，review_canvas 会把正文交给当前 Agent。安装即允许本地 Node 进程访问当前用户可访问的文件，工具仅处理本地 .canvas 路径。
 - 验证可运行 `npm run build`、`npm run test:canvas` 和 `node tests/desktop.mjs`。浏览器测试默认使用 Edge，可用 BROWSER_CHANNEL 切换。测试驱动实际插件包、VS Code 配套 MCP、浏览器和磁盘文件。网页父窗口、右侧文件资源 API 和 Cindy 的宿主消息由测试程序模拟，不代替目标客户端验收。
