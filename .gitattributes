@@ -1,0 +1,4 @@
+# Keep historical design notes and full-window captures out of source downloads.
+docs/superpowers export-ignore
+docs/redesign export-ignore
+docs/pics/screen*.png export-ignore
