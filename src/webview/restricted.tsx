@@ -25,12 +25,13 @@ document.addEventListener('click', event => {
   if ((event.target as Element).closest('a')) event.preventDefault();
 }, true);
 window.addEventListener('message', ({ data }) => {
+  if (data?.type === 'persisted') emit('persisted', data);
   if (data?.type === 'saved') emit('canvasSaved', data);
   if (data?.type === 'failed') emit('canvasSaveFailed', data.seq);
   if (data?.type !== 'load') return;
   try {
     const canvas = parseBoard(data.text);
-    root.render(<FreeCanvas canvas={canvas} version={data.version} localFiles={false} send={send} onFocus={() => {}} />);
+    root.render(<FreeCanvas documentMode canvas={canvas} version={data.version} localFiles={false} send={send} onFocus={() => {}} />);
   } catch {
     root.render(<p>无法在受限模式下显示此文件。请用「重新打开编辑器方式 → 文本编辑器」检查 JSON Canvas 格式。原文件未修改。</p>);
   }

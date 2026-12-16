@@ -183,12 +183,26 @@ try {
     assert.equal(board().nodes.find(n => n.id === 'b').text, '来自 VS Code 的更新', JSON.stringify(changed).slice(0,300));
     assert.equal(board().metadata?.sections, undefined);
     await ui.getByText('来自 VS Code 的更新', { exact: true }).waitFor();
+    await ui.getByText('其他应用已更新', { exact: true }).waitFor();
+    await first.dblclick();
+    await ui.locator('.free-card textarea').fill('在本地修改 A');
+    await vscode.callTool({ name: 'canvas_update_node', arguments: {
+      canvasPath: file, ref: 'b', content: '在外部修改 B',
+    } });
+    await page.keyboard.press('Control+Enter');
+    await ui.getByText('在外部修改 B', { exact: true }).waitFor();
+    await ui.getByText('已保存', { exact: true }).waitFor();
+    assert.equal(board().nodes.find(n => n.id === 'a').text, '在本地修改 A');
+    assert.equal(board().nodes.find(n => n.id === 'b').text, '在外部修改 B');
     await first.dblclick();
     await ui.locator('.free-card textarea').fill('未提交草稿');
     await vscode.callTool({ name: 'canvas_update_node', arguments: {
       canvasPath: file, ref: 'a', content: '磁盘最新版本',
     } });
     await page.keyboard.press('Control+Enter');
+    await ui.getByText(/存在冲突/).waitFor();
+    await ui.getByText('未提交草稿', { exact: true }).waitFor();
+    assert.equal(board().nodes[0].text, '磁盘最新版本');
     await ui.getByText('重新加载', { exact: true }).click();
     await ui.getByText('放弃本地更改并重载', { exact: true }).click();
     await ui.getByText('磁盘最新版本', { exact: true }).waitFor();

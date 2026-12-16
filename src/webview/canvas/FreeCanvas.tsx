@@ -7,7 +7,7 @@ import {
 import type { CanvasData, CanvasEdge, CanvasNode, NodeSide, MsgCanvasSaved } from '../../shared/types';
 import { searchCards, noteExcerpt, cardColor, moveCards, alignSelection, duplicateSelection, expandSelection, groupSelection, ungroupSelection } from '../../shared/freeCanvas';
 import { annotation, annotate, updateNote } from '../../shared/annotations';
-import { merge3 } from '../../shared/canvasMerge';
+import { mergeFree } from '../../shared/freeMerge';
 import { useFileContent } from '../hooks/useFileContent';
 import { MarkdownRenderer } from '../renderers/MarkdownRenderer';
 
@@ -92,6 +92,8 @@ type Props = {
   localFiles?: boolean;
   readOnly?: boolean;
   version?: number;
+  onSync?: (status: string) => void;
+  documentMode?: boolean;
   send: (message: unknown) => void;
   onFocus: (id: string | null) => void;
 };
@@ -183,7 +185,7 @@ function flowEdge(e: CanvasEdge): Edge {
 
 // Keep transient selection, zoom and React Flow measurements out of JSON.
 // Only one save may be in flight; edits made meanwhile use its acknowledged version.
-export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, readOnly = false }: Props) {
+export function FreeCanvas({ canvas, version, send, onFocus, onSync, documentMode = false, localFiles = true, readOnly = false }: Props) {
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowCard>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const flow = useRef<ReactFlowInstance<FlowCard, Edge>>();
@@ -194,6 +196,14 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
   const pending = useRef<CanvasData>();
   const undo = useRef<CanvasData[]>([]);
   const redo = useRef<CanvasData[]>([]);
+  const [status, setStatus] = useState('已保存');
+  const conflict = useRef(false);
+  const waiting = useRef(false);
+  const [confirmReload, setConfirmReload] = useState(false);
+  function report(text: string) {
+    setStatus(text);
+    onSync?.(text);
+  }
   const [failed, setFailed] = useState(false);
   const [label, setLabel] = useState<CanvasEdge>();
 
@@ -234,7 +244,8 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
   const hasGroup = selected.some(n => n.data.card.type === 'group');
 
   function flush() {
-    if (pending.current || base.current === current.current) return;
+    if (conflict.current || waiting.current || readOnly || pending.current || base.current === current.current) return;
+    report('保存中…');
     setFailed(false);
     pending.current = current.current;
     send({ type: 'saveCanvas', canvas: current.current, baseVersion: revision.current, seq: ++seq.current });
@@ -274,14 +285,36 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
     commit({ ...c, nodes: c.nodes.map(n => n.id === id ? { ...n, ...fields } as CanvasNode : n) });
   }
   useLayoutEffect(() => {
-    const next = base.current === current.current ? canvas : merge3(base.current, current.current, canvas).canvas;
-    revision.current = version;
-    pending.current = undefined;
-    base.current = canvas;
-    undo.current = [];
-    redo.current = [];
-    renderBoard(next);
-    flush();
+    const accept = () => {
+      waiting.current = false;
+      const changed = base.current !== canvas;
+      const next = base.current === current.current ? canvas : mergeFree(base.current, current.current, canvas);
+      revision.current = version;
+      pending.current = undefined;
+      setFailed(false);
+      if (!next) {
+        conflict.current = true;
+        report('存在冲突');
+        return;
+      }
+      conflict.current = false;
+      base.current = canvas;
+      undo.current = [];
+      redo.current = [];
+      renderBoard(next);
+      if (changed) report('其他应用已更新');
+      flush();
+    };
+    // Keep the original base until the active text draft commits or is cancelled.
+    const field = document.activeElement;
+    if (base.current !== canvas && field?.matches('.free-canvas textarea, .free-label input, input.free-label')) {
+      waiting.current = true;
+      let timer: number | undefined;
+      const leave = () => { timer = window.setTimeout(accept, 0); };
+      field.addEventListener('blur', leave, { once: true });
+      return () => { field.removeEventListener('blur', leave); window.clearTimeout(timer); };
+    }
+    accept();
   }, [canvas, version]);
 
   useEffect(() => {
@@ -291,6 +324,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
       revision.current = msg.version;
       base.current = pending.current;
       pending.current = undefined;
+      report(documentMode && (msg as MsgCanvasSaved & { dirty?: boolean }).dirty ? '待保存 · Ctrl+S' : '已保存');
       flush();
     };
     const fail = (e: Event) => {
@@ -299,10 +333,15 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
         setFailed(true);
       }
     };
+    const persisted = () => {
+      if (!conflict.current && !pending.current && current.current === base.current) report('已保存');
+    };
+    window.addEventListener('skena:persisted', persisted);
     window.addEventListener('skena:canvasSaveFailed', fail);
     window.addEventListener('skena:canvasSaved', saved);
 
     return () => {
+      window.removeEventListener('skena:persisted', persisted);
       window.removeEventListener('skena:canvasSaveFailed', fail);
       window.removeEventListener('skena:canvasSaved', saved);
 
@@ -645,6 +684,19 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
       {map && <MiniMap pannable zoomable nodeColor="var(--muted)" maskColor="#807b922e" />}
       <Controls showInteractive={false} />
     </ReactFlow>
+    {!onSync && !failed && <div className="free-sync" role="status" data-conflict={conflict.current}>
+      {status}
+      {conflict.current && <button onBlur={() => setConfirmReload(false)} onClick={() => {
+        if (!confirmReload) { setConfirmReload(true); return; }
+        setConfirmReload(false);
+        conflict.current = false;
+        base.current = canvas;
+        undo.current = [];
+        redo.current = [];
+        renderBoard(canvas);
+        report('已重新加载');
+      }}>{confirmReload ? '放弃草稿并重载' : '重新加载'}</button>}
+    </div>}
     {failed && <button className="free-label" onClick={flush}>未保存，点击重试</button>}
     <div className="free-nav">
       <Tool icon="search" title="查找卡片 · Ctrl+F" active={panel === 'search'} run={() => toggle('search')} />

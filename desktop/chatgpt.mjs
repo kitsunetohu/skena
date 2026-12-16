@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tools, call, uri } from './service.mjs';
 
-const server = new Server({ name: 'skena-canvas', version: '1.0.0' },
+const server = new Server({ name: 'skena-canvas', version: SKENA_VERSION },
   { capabilities: { tools: {}, resources: {} } });
 const resource = { uri, name: 'Skena Canvas', mimeType: 'text/html;profile=mcp-app' };
 // Desktop invokes the file entrypoint when a local link is opened in the thread side panel.

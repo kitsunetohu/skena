@@ -77,12 +77,15 @@ function setupEditor(context: vscode.ExtensionContext, doc: vscode.TextDocument,
 
   // Only the VS Code document passed to this editor is editable. Never accept a URI,
   // command, external file reference or clipboard operation from the webview.
+  const saved = vscode.workspace.onDidSaveTextDocument(document => {
+    if (document === doc) void view.postMessage({ type: 'persisted' });
+  });
   const messages = view.onDidReceiveMessage(async msg => {
     if (msg?.type === 'ready') { void publish(); finishReopen(doc, panel); return; }
     if (msg?.type !== 'saveCanvas' || !Number.isSafeInteger(msg.seq) || writing || doc.isClosed) return;
     writing = true;
     try {
-      if (msg.baseVersion !== doc.version) throw Error('stale');
+      if (msg.baseVersion !== doc.version) { void publish(); return; }
       parseBoard(doc.getText());
       const eol = doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
       const text = JSON.stringify(msg.canvas, null, 2).replace(/\n/g, eol) + eol;
@@ -90,14 +93,14 @@ function setupEditor(context: vscode.ExtensionContext, doc: vscode.TextDocument,
       const edit = new vscode.WorkspaceEdit();
       edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text);
       if (!await vscode.workspace.applyEdit(edit) || doc.getText() !== text) throw Error('edit rejected');
-      void view.postMessage({ type: 'saved', seq: msg.seq, version: doc.version });
+      void view.postMessage({ type: 'saved', seq: msg.seq, dirty: doc.isDirty, version: doc.version });
     } catch {
       void view.postMessage({ type: 'failed', seq: msg.seq });
     } finally {
       writing = false;
     }
   });
-  panel.onDidDispose(() => { messages.dispose(); changed.dispose(); });
+  panel.onDidDispose(() => { messages.dispose(); changed.dispose(); saved.dispose(); });
   view.html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${view.cspSource} 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
     <link rel="stylesheet" href="${asset('canvas.css')}">

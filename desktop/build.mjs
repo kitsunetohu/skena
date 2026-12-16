@@ -7,18 +7,19 @@ import { zipSync } from 'fflate';
 process.chdir(dirname(fileURLToPath(import.meta.url)));
 const dist = resolve('../dist/desktop');
 const plugin = dist + '/plugins/skena-canvas';
-const version = '1.0.6';
+const { version } = JSON.parse(readFileSync('../package.json', 'utf8'));
+const define = { SKENA_VERSION: JSON.stringify(version) };
 function json(file, data) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 }
-const base = { bundle: true, platform: 'node', target: 'node20', format: 'cjs', minify: true };
+const base = { define, bundle: true, platform: 'node', target: 'node20', format: 'cjs', minify: true };
 await build({ ...base, entryPoints: ['chatgpt.mjs'], outfile: plugin + '/server.cjs' });
 await build({ ...base, entryPoints: ['local.mjs'], outfile: plugin + '/local.cjs' });
 await build({ ...base, entryPoints: ['worker.mjs'], outfile: dist + '/worker.cjs' });
 import { uri, tools } from './tools.mjs';
 const ui = await build({
-  entryPoints: ['editor.jsx'], outfile: 'page.js', bundle: true, minify: true, write: false,
+  define, entryPoints: ['editor.jsx'], outfile: 'page.js', bundle: true, minify: true, write: false,
   loader: { '.ttf': 'dataurl', '.woff': 'dataurl', '.woff2': 'dataurl' },
   plugins: [{ name: 'desktop-preview', setup(ctx) {
     ctx.onResolve({ filter: /\/(useFileContent|MarkdownRenderer)$/ }, () => ({ path: resolve('preview.jsx') }));

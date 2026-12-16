@@ -9,7 +9,7 @@ import '@vscode/codicons/dist/codicon.css';
 import '../src/webview/styles/free-canvas.css';
 import './editor.css';
 
-const app = new App({ name: 'Skena Canvas', version: '1.0.0' }, {}, { autoResize: false });
+const app = new App({ name: 'Skena Canvas', version: SKENA_VERSION }, {}, { autoResize: false });
 const extensions = new OpenAIExtensions(app);
 let hostUri, readOnly = false;
 const local = document.body.hasAttribute('data-local');
@@ -80,6 +80,16 @@ async function send(message) {
       emit('canvasSaved', { seq: message.seq, version: ++generation });
     } catch (e) {
       saving = false;
+      // A stale write is never retried blind. Rebase on a fresh snapshot in FreeCanvas.
+      const attempt = epoch;
+      try {
+        const fresh = await rpc('refresh_canvas', {});
+        if (epoch !== attempt) return;
+        if (fresh._meta?.board && !fresh._meta.readOnly && fresh.structuredContent.revision !== revision) {
+          display(fresh);
+          return;
+        }
+      } catch { /* retain the original save error and draft */ }
       show(e.message);
       reload.hidden = false;
       emit('canvasSaveFailed', message.seq);
@@ -89,6 +99,22 @@ async function send(message) {
   }
 }
 
+function syncStatus(text) {
+  if (text === '存在冲突') {
+    dirty = true;
+    reload.hidden = false;
+    show('存在冲突 · 请先复制草稿');
+  } else if (text === '其他应用已更新') {
+    dirty = false;
+    if (!readOnly) show(text);
+  }
+}
+function display(r) {
+  revision = r.structuredContent.revision;
+  readOnly = !!r._meta.readOnly;
+  root.render(<FreeCanvas key={mount} readOnly={readOnly} canvas={r._meta.board} version={++generation}
+    localFiles={false} send={send} onSync={syncStatus} onFocus={() => {}} />);
+}
 function busy() {
   return dirty || saving || pressed || document.hidden ||
     document.activeElement?.matches('input, textarea, [contenteditable=true]') || document.querySelector('.free-note');
@@ -101,12 +127,9 @@ async function refresh(discard = false) {
     const r = await rpc('refresh_canvas', discard ? { revision: '' } : {});
     if (epoch !== start || (!discard && busy())) return;
     if (r._meta?.board) {
-      revision = r.structuredContent.revision;
       if (discard) { mount++; dirty = false; armed = false; }
-      readOnly = !!r._meta.readOnly;
-      root.render(<FreeCanvas key={mount} readOnly={readOnly} canvas={r._meta.board} version={++generation} localFiles={false}
-        send={send} onFocus={() => {}} />);
-      show(readOnly ? '宿主只读 · 可用 open_canvas 编辑本地原件' : '已同步');
+      display(r);
+      show(readOnly ? '宿主只读 · 可用 open_canvas 编辑本地原件' : '已保存');
     } else if (!revision) throw Error('未收到画布数据，请在本地对话重新打开。');
     reload.hidden = true;
     reload.textContent = '重新加载';

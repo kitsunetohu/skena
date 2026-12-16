@@ -7,7 +7,7 @@ const load = name => JSON.parse(readFileSync(new URL(name + '.canvas', root), 'u
 const contains = (a, b) => b.x >= a.x && b.y >= a.y &&
   b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
 
-for (const name of ['01-research', '02-media', '03-topology']) {
+for (const name of ['01-research', '02-media', '03-topology', '05-stargazing']) {
   test(name + ' has complete nodes, distinct IDs, valid connections and no unintended overlaps', () => {
     const { nodes, edges } = load(name);
     const ids = new Set(nodes.map(n => n.id));

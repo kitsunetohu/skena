@@ -30,6 +30,7 @@ test('restricted editor only edits its own current VS Code document', async () =
     getText() { return this.text; }, positionAt(offset) { return offset; } };
   const workspace = {
     isTrusted: false,
+    onDidSaveTextDocument() { return disposable; },
     onDidChangeTextDocument(fn) { onChange = fn; return disposable; },
     async applyEdit(edit) {
       assert.equal(edit.uri, uri);
@@ -67,6 +68,6 @@ test('restricted editor only edits its own current VS Code document', async () =
   assert.equal(messages.pop().type, 'saved');
   assert.deepEqual(JSON.parse(doc.text), data);
   await receive(edit);
-  assert.equal(messages.pop().type, 'failed');
+  assert.equal(messages.pop().type, 'load');
   assert.equal(edits, 1);
 });

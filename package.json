@@ -1,13 +1,13 @@
 {
   "name": "skena",
   "displayName": "Skena",
-  "description": "Visual research canvas for VS Code — renders JSON Canvas files as interactive node graphs with rich content previews, a canvas-aware AI companion (Claude Code, Anthropic, or any OpenAI-compatible backend), and a markdown knowledge vault.",
-  "version": "0.17.128",
+  "description": "在 VS Code 中查看和编辑本地 JSON Canvas，支持连线、分组、批注和跨窗口同步。",
+  "version": "1.1.0",
   "publisher": "DmitryMarienko",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dmarienko/skena.git"
+    "url": "https://github.com/kitsunetohu/skena.git"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -440,11 +440,12 @@
     }
   },
   "scripts": {
+    "release": "node scripts/release.mjs",
     "dev": "node esbuild.config.mjs --watch",
     "build": "node esbuild.config.mjs",
     "package": "node esbuild.config.mjs --production && vsce package",
     "lint": "eslint src --ext ts,tsx",
-    "test:canvas": "esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && esbuild src/extension/freeFilePath.ts --bundle --format=esm --platform=node --outfile=tests/.build/freeFilePath.mjs && node --test tests/free-canvas.mjs tests/free-file-path.mjs tests/obsidian-fixtures.mjs",
+    "test:canvas": "esbuild src/shared/freeMerge.ts --bundle --format=esm --outfile=tests/.build/freeMerge.mjs && esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && esbuild src/extension/freeFilePath.ts --bundle --format=esm --platform=node --outfile=tests/.build/freeFilePath.mjs && node --test tests/free-merge.mjs tests/free-canvas.mjs tests/free-file-path.mjs tests/obsidian-fixtures.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
