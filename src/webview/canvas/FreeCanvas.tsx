@@ -16,11 +16,67 @@ const blocks: [Add, string, string][] = [
   ['text', 'text-size', '文本卡片'], ['file', 'file-add', '笔记或文件'], ['media', 'file-media', '图片或媒体'],
   ['link', 'link', '网页链接'], ['group', 'group-by-ref-type', '分组'],
 ];
-const layouts: [Parameters<typeof alignSelection>[2], string][] = [
-  ['left','左对齐'], ['center','水平居中'], ['right','右对齐'], ['top','顶对齐'], ['middle','垂直居中'], ['bottom','底对齐'],
-  ['row','排成一行'], ['column','排成一列'], ['grid','网格排列'], ['horizontal','水平等距'], ['vertical','垂直等距'],
-  ['width','统一宽度'], ['height','统一高度'],
+type Layout = Parameters<typeof alignSelection>[2];
+const alignment: [Layout, string][] = [
+  ['left', '靠左'], ['center', '左右居中'], ['right', '靠右'],
+  ['top', '靠上'], ['middle', '上下居中'], ['bottom', '靠下'],
 ];
+const arrangement: [Layout, string][] = [
+  ['row', '横排'], ['column', '竖排'], ['grid', '网格'],
+];
+const spacing: [Layout, string][] = [
+  ['horizontal', '水平等距'], ['vertical', '垂直等距'], ['width', '统一宽度'], ['height', '统一高度'],
+];
+
+// Each glyph shows the result of the command. Rotate the geometry, never the label.
+function LayoutIcon({ mode }: { mode: Layout | 'group' | 'ungroup' }) {
+  const vertical = ['top', 'middle', 'bottom', 'column', 'vertical', 'height'].includes(mode);
+  const guide = ['left', 'top'].includes(mode) ? 3 : ['right', 'bottom'].includes(mode) ? 21 : 12;
+  const rect = (x: number, y: number, w: number, h: number) =>
+    <rect key={x + ',' + y} x={x} y={y} width={w} height={h} rx="1.2" />;
+  let shapes: React.ReactNode;
+  switch (mode) {
+    case 'group': case 'ungroup':
+      shapes = <><rect x="2" y="3" width="20" height="18" rx="3" fill="none" stroke="currentColor"
+        strokeWidth="1.6" strokeDasharray={mode === 'group' ? '3 2' : '6 8'} />
+        {rect(5, 7, 6, 8)}{rect(13, 10, 6, 7)}</>;
+      break;
+    case 'grid':
+      shapes = [3, 13].flatMap(x => [3, 13].map(y => rect(x, y, 8, 8)));
+      break;
+    case 'row': case 'column':
+      shapes = [2, 9.5, 17].map(x => rect(x, 6, 5, 12));
+      break;
+    case 'horizontal': case 'vertical':
+      shapes = <>{rect(1, 5, 3, 14)}{rect(10, 5, 4, 14)}{rect(20, 5, 3, 14)}
+        <path d="M5 12h4m6 0h4" stroke="var(--violet)" strokeWidth="2" /></>;
+      break;
+    case 'width': case 'height':
+      shapes = <>{rect(3, 5, 18, 5)}{rect(3, 14, 18, 5)}</>;
+      break;
+    default:
+      shapes = <>{[13, 8, 16].map((w, i) =>
+        rect(guide === 3 ? 5 : guide === 21 ? 19 - w : 12 - w / 2, 3 + 7 * i, w, 4))}
+        <path d={'M' + guide + ' 1v22'} stroke="var(--violet)" strokeWidth="1.8" /></>;
+  }
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <g transform={vertical ? 'matrix(0 1 1 0 0 0)' : undefined}>{shapes}</g>
+  </svg>;
+}
+
+function LayoutMenu({ align, count, apply }: { align: boolean; count: number; apply: (mode: Layout) => void }) {
+  const button = ([mode, name]: [Layout, string]) =>
+    <button key={mode} onClick={() => apply(mode)}><LayoutIcon mode={mode} />{name}</button>;
+  return <div className="free-popup free-layout" role="group" aria-label={align ? '对齐' : '排列'}>
+    <div className="free-diagrams">{(align ? alignment : arrangement).map(button)}</div>
+    {!align && <details>
+      <summary>{count > 2 ? '间距与尺寸' : '统一尺寸'}</summary>
+      <div className="free-spacing">{spacing.slice(count > 2 ? 0 : 2).map(button)}</div>
+    </details>}
+  </div>;
+}
+
+
 const readonlyContext = React.createContext(false);
 const shiftContext = React.createContext(false);
 function Tool({ icon, title, run, active, disabled }: {
@@ -140,7 +196,7 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
   const [space, setSpace] = useState(false);
   const [map, setMap] = useState(false);
   const [menu, setMenu] = useState<Point>();
-  const [panel, setPanel] = useState<'layout' | 'search' | 'background' | 'help'>();
+  const [panel, setPanel] = useState<'align' | 'layout' | 'view' | 'color' | 'more' | 'search' | 'background' | 'help'>();
   const [query, setQuery] = useState('');
   const picking = useRef<{ id: string; background: boolean }>();
   const copied = useRef<{ text: string; data: CanvasData }>();
@@ -404,7 +460,12 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
       }
       if (k === 'shift') setShift(true);
       if (k === ' ') setSpace(true);
-      if (k === 'escape') return select([]);
+      if (k === 'escape') {
+        if (!panel && !menu) return select([]);
+        setMenu(undefined);
+        setPanel(undefined);
+        return;
+      }
       if (ctrl && k === 'a') select(all.nodes.map(n => n.id));
       else if (ctrl && k === 'f') setPanel('search');
       else if (e.shiftKey && (e.code === 'Digit1' || e.code === 'Numpad1' || k === '!')) fit();
@@ -560,23 +621,30 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
       <Tool icon="search" title="查找卡片 · Ctrl+F" active={panel === 'search'} run={() => toggle('search')} />
       <Tool icon="undo" title="撤销 · Ctrl+Z" disabled={locked || !undo.current.length} run={() => history(true)} />
       <Tool icon="redo" title="重做 · Ctrl+Y" disabled={locked || !redo.current.length} run={() => history(false)} />
-      <Tool icon="symbol-array" title="缩放至选区 · Shift+2" disabled={!ids.length} run={() => fit(ids)} />
-      <Tool icon="screen-normal" title="恢复 100% 缩放" run={() => void flow.current?.zoomTo(1)} />
-      <Tool icon="map" title="小地图" active={map} run={() => setMap(!map)} />
-      <Tool icon="table" title="网格吸附" active={snap} run={() => setSnap(!snap)} />
-      <Tool icon={locked ? 'lock' : 'unlock'} title={locked ? '恢复编辑' : '只读浏览'} active={locked}
-        run={() => { select([]); setLabel(undefined); setLocked(!locked); }} />
-      <Tool icon="question" title="操作帮助" active={panel === 'help'} run={() => toggle('help')} />
+      <Tool icon="settings-gear" title="画布选项" active={panel === 'view'} run={() => toggle('view')} />
+      {locked && <Tool icon="lock" title="恢复编辑" active run={() => setLocked(false)} />}
     </div>
+    {panel === 'view' && <div className="free-popup free-view">
+      <button disabled={!ids.length} onClick={() => { fit(ids); setPanel(undefined); }}>缩放至选区</button>
+      <button onClick={() => { void flow.current?.zoomTo(1); setPanel(undefined); }}>恢复 100% 缩放</button>
+      <button aria-pressed={map} onClick={() => setMap(!map)}>小地图{map && ' ✓'}</button>
+      <button aria-pressed={snap} onClick={() => setSnap(!snap)}>网格吸附{snap && ' ✓'}</button>
+      <button onClick={() => { select([]); setLabel(undefined); setLocked(!locked); }}>{locked ? '恢复编辑' : '只读浏览'}</button>
+      <button onClick={() => toggle('help')}>操作帮助</button>
+    </div>}
+
     {!locked && hasSelection && <div className="free-selection">
       <small>{ids.length || wires.length} {ids.length ? '项' : '条线'}</small>
       {(single || edge) && <Tool icon="edit" title={edge ? '编辑连线文字' : '编辑或打开 · Enter'} run={edit} />}
-      {!!ids.length && <Tool icon="group-by-ref-type" title="创建分组 · Ctrl+G" run={group} />}
-      {hasGroup && <Tool icon="ungroup-by-ref-type" title="解组 · Ctrl+Shift+G" run={ungroup} />}
+      {ids.length > 1 && <button title="创建分组 · Ctrl+G" onClick={group}><LayoutIcon mode="group" />打组</button>}
+      {hasGroup && <button title="解组 · Ctrl+Shift+G" onClick={ungroup}><LayoutIcon mode="ungroup" />解组</button>}
       {single?.type === 'group' && <Tool icon="file-media" title="分组背景" run={() => toggle('background')} />}
       {single?.type === 'file' && <Tool icon="replace" title="更换文件" run={() => chooseFiles(at(), false, single.id)} />}
-      {ids.length > 1 && <Tool icon="layout" title="对齐与排列" active={panel === 'layout'} run={() => toggle('layout')} />}
-      {!!ids.length && <Tool icon="copy" title="创建副本 · Ctrl+D" run={() => duplicate()} />}
+      {ids.length > 1 && <>
+        <button aria-expanded={panel === 'align'} onClick={() => toggle('align')}><LayoutIcon mode="left" />对齐</button>
+        <button aria-expanded={panel === 'layout'} onClick={() => toggle('layout')}><LayoutIcon mode="grid" />排列</button>
+      </>}
+
       {!ids.length && <>
         <button title="切换连线方向" onClick={() => changeEdges(
           mode === '单向' ? { fromEnd: 'arrow', toEnd: 'arrow' } :
@@ -585,19 +653,28 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
         )}>{mode}</button>
         <Tool icon="clear-all" title="移除文字" run={() => changeEdges({ label: undefined })} />
       </>}
-      <div className="free-colors">
-        {['默认', '红', '橙', '黄', '绿', '蓝', '紫'].map((name, i) => {
-          const color = i ? String(i) as CanvasNode['color'] : undefined;
-          return <button key={name} title={name} aria-pressed={!!(single || edge) && (single ?? edge)?.color === color}
-            style={{ background: cardColor(color) ?? 'var(--line)' }} onClick={() => colorize(color)} />;
-        })}
-      </div>
-      <Tool icon="trash" title="移除所选 · Delete" run={() => remove()} />
+      <button title="颜色" aria-label="颜色" aria-expanded={panel === 'color'} onClick={() => toggle('color')}>
+        <span className="free-swatch" style={{ background: cardColor((single ?? edge)?.color) }} />
+      </button>
+      <Tool icon="ellipsis" title="更多操作" active={panel === 'more'} run={() => toggle('more')} />
     </div>}
-    {panel === 'layout' && ids.length > 1 && <div className="free-popup free-layout">
-      {layouts.map(([mode, name]) => <button key={mode} disabled={ids.length < 3 && ['horizontal','vertical'].includes(mode)}
-        onClick={() => commit(alignSelection(current.current, ids, mode))}>{name}</button>)}
+    {!locked && hasSelection && panel === 'more' && <div className="free-popup">
+      {!!ids.length && <>
+        <button onClick={() => duplicate()}>创建副本 <small>Ctrl+D</small></button>
+        <button onClick={() => { fit(ids); setPanel(undefined); }}>缩放至选区</button>
+      </>}
+      <button onClick={() => remove()}>移除所选 <small>Delete</small></button>
     </div>}
+    {!locked && hasSelection && panel === 'color' && <div className="free-popup free-colors">
+      {['默认', '红', '橙', '黄', '绿', '蓝', '紫'].map((name, i) => {
+        const color = i ? String(i) as CanvasNode['color'] : undefined;
+        return <button key={name} title={name} aria-label={name} aria-pressed={!!(single || edge) && (single ?? edge)?.color === color}
+          style={{ background: cardColor(color) ?? 'var(--line)' }} onClick={() => colorize(color)} />;
+      })}
+    </div>}
+    {!locked && ids.length > 1 && (panel === 'layout' || panel === 'align') &&
+      <LayoutMenu key={panel} align={panel === 'align'} count={ids.length}
+        apply={mode => commit(alignSelection(current.current, ids, mode))} />}
     {panel === 'background' && single?.type === 'group' && <div className="free-popup">
       <button onClick={() => chooseFiles(at(), true, single.id)}>选择背景图片</button>
       {(['cover','ratio','repeat'] as const).map((v, i) => <button key={v}
@@ -631,7 +708,10 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
       {!!ids.length && <>
         <button onClick={group}>创建分组 <small>Ctrl+G</small></button>
         {hasGroup && <button onClick={ungroup}>解组 <small>Ctrl+Shift+G</small></button>}
-        {ids.length > 1 && <button onClick={() => toggle('layout')}>对齐与排列</button>}
+        {ids.length > 1 && <>
+          <button onClick={() => toggle('align')}>对齐</button>
+          <button onClick={() => toggle('layout')}>排列</button>
+        </>}
         <button onClick={() => fit(ids)}>缩放至选区</button>
         <button onClick={() => copy()}>复制 <small>Ctrl+C</small></button>
         <button onClick={() => copy(true)}>剪切 <small>Ctrl+X</small></button>
@@ -645,7 +725,7 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
         <button key={type} title={'添加' + name + ' · 可拖出'} draggable
           onDragStart={e => { e.dataTransfer.setData('application/x-skena-card', type); e.dataTransfer.effectAllowed = 'copy'; }}
           onClick={() => type === 'group' && ids.length ? group() : add(type, at())}>
-          <i className={'codicon codicon-' + icon} />
+          {type === 'group' ? <LayoutIcon mode="group" /> : <i className={'codicon codicon-' + icon} />}
         </button>)}
     </div>}
     {label && <input className="free-label" aria-label="连线文字" autoFocus defaultValue={label.label}
