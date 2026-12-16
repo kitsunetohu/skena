@@ -5,6 +5,7 @@ import { decode } from './board.mjs';
 import { App } from '@modelcontextprotocol/ext-apps';
 import { FreeCanvas } from '../src/webview/canvas/FreeCanvas';
 import '@xyflow/react/dist/style.css';
+import { ThemeControl, hostTheme, receiveTheme, themeGeneration } from './theme.jsx';
 import { connectSidebar } from './sidebar.mjs';
 import '../src/webview/styles/free-canvas.css';
 import './editor.css';
@@ -46,14 +47,17 @@ async function fileRpc(name, args) {
 }
 async function rpc(name, args) {
   if (hostUri) return fileRpc(name, { revision, ...args });
+  const before = themeGeneration();
   const r = sideRpc ? await sideRpc(name, { revision, ...args }) : local ? await fetch('/canvas', {
     method: 'POST', headers: { Authorization: 'Bearer ' + session },
     body: JSON.stringify({ name, revision, ...args }),
   }).then(response => {
     if (!response.ok) throw Error('链接无效，请重新打开画布。');
     return response.json();
-  }) : await app.callServerTool({ name, arguments: { session, revision, ...args } });
+  }) : await app.callServerTool({ name, arguments: name === 'set_canvas_theme' ? args : { session, revision, ...args } });
   if (r.isError) throw Error(r.content?.[0]?.text || '操作失败，请重试。');
+  if (name === 'set_canvas_theme') return r.structuredContent?.canvasTheme;
+  if (name === 'refresh_canvas' && before === themeGeneration()) receiveTheme(r.structuredContent?.canvasTheme);
   if (!r.structuredContent?.revision) throw Error('宿主未返回文件版本。');
   return r;
 }
@@ -113,7 +117,7 @@ function syncStatus(text) {
 function display(r) {
   revision = r.structuredContent.revision;
   readOnly = taskReadOnly || !!r._meta.readOnly;
-  root.render(<FreeCanvas key={mount} readOnly={readOnly} canvas={r._meta.board} version={++generation}
+  root.render(<FreeCanvas themeControl={<ThemeControl save={theme => rpc('set_canvas_theme', { theme })} />} key={mount} readOnly={readOnly} canvas={r._meta.board} version={++generation}
     localFiles={false} send={send} onSync={syncStatus} onFocus={() => {}} />);
 }
 function busy() {
@@ -157,7 +161,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('a')) { e.preventDefault(); show('请在 VS Code 中打开外部链接'); }
 });
 function context(ctx) {
-  if (ctx.theme) document.body.classList.toggle('vscode-light', ctx.theme === 'light');
+  if (ctx.theme) hostTheme(ctx.theme);
   if (ctx.availableDisplayModes) expand.hidden = !ctx.availableDisplayModes.includes('fullscreen');
   if (ctx.displayMode) {
     document.body.classList.toggle('full', ctx.displayMode === 'fullscreen');
@@ -197,7 +201,7 @@ app.ontoolresult = result => {
   setInterval(() => refresh(), 3500);
 };
 if (document.body.hasAttribute('data-sidebar')) {
-  sideRpc = connectSidebar({ getSession: () => session, refresh, show, async bind(m) {
+  sideRpc = connectSidebar({ hostTheme, receiveTheme, getSession: () => session, refresh, show, async bind(m) {
     if (session && (dirty || saving || pressed ||
         document.activeElement?.matches('textarea,input,[contenteditable=true]') || document.querySelector('.free-note'))) {
       show('请先保存当前改动，再打开另一张画布');

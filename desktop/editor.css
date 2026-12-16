@@ -14,3 +14,14 @@ main { position: relative; flex: 1; min-height: 0; }
 header strong { min-width: 0; }
 header output { flex-shrink: 0; max-width: 65%; }
 .free-tools svg[data-icon] { display: block; margin: auto; }
+
+.canvas-theme { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.canvas-theme > span { color: var(--muted); padding: 3px 10px; font-size: 12px; }
+.canvas-theme button { gap: 8px; }
+.canvas-theme button[aria-pressed=true] { background: color-mix(in srgb, var(--violet) 14%, transparent); }
+.canvas-theme button small { color: var(--violet); font-size: 14px; }
+.canvas-theme i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--wire); }
+.canvas-theme [data-swatch=light] { background: #fafafa; }
+.canvas-theme [data-swatch=dark] { background: #1c1c1f; }
+.canvas-theme [data-swatch=auto] { background: linear-gradient(90deg, #fafafa 50%, #1c1c1f 50%); }
+.free-view:has(.canvas-theme) { max-height: min(420px, calc(100vh - 132px)); }

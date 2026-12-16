@@ -17,6 +17,7 @@
 - ChatGPT Desktop 要求支持本地插件的客户端、Node.js 20 以上和 Codex CLI。将 skena-chatgpt.zip 解压到长期保留的位置，在解压目录运行 `node install.mjs`。本地市场名为 skena-local。安装后重新打开桌面端或新建本地对话，检查插件目录中 Skena Canvas 是否启用。需卸载时执行 `codex plugin remove skena-canvas@skena-local`。
 - Cindy 使用 0.1.184 或更高版本。在本机任务导入新版 .cindy，确认本地 Node 进程、任务上下文和 .canvas 文件打开权限。用 Skena 打开指定文件时，对话卡片和右侧「Skena 画布」页签共用本机原件。每个任务保留一个画布页签，切换前请先提交文字编辑。会话失效时请重新打开文件。
 - 在 Cindy 内右键本机文件卡片选择「用默认应用打开」，由插件接收 .canvas 文件。如果普通单击显示「暂不支持」，请用上述菜单或直接在对话里指定文件。这个入口不修改 Windows 的文件关联。远程文件、媒体库文件和系统文件管理器不经过此入口。
+- 点击画布齿轮，选择「画布主题」下的「跟随 Cindy」（默认）、「始终浅色」或「始终深色」。偏好由本机插件保存，对话和侧栏共用，其他已打开的画布会在空闲刷新时同步。切换主题不会改动画布文件或 Cindy 的外观设置。
 - 工具栏图标使用内联 SVG。运行 node tests/cindy.cjs 可在禁用字体的模拟宿主中验证明暗主题、侧栏和对话联动。
 - 源码构建在仓库根目录运行 `npm ci`、`npm --prefix desktop ci`、`npm --prefix desktop run build`。直接从构建目录安装可运行 `codex plugin marketplace add ./dist/desktop` 和 `codex plugin add skena-canvas@skena-local`。不要移动或清理已登记的构建目录。
 

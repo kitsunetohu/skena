@@ -89,6 +89,7 @@ function Tool({ icon, title, run, active, disabled }: {
 }
 
 type Props = {
+  themeControl?: React.ReactNode;
   canvas: CanvasData;
   localFiles?: boolean;
   readOnly?: boolean;
@@ -186,7 +187,7 @@ function flowEdge(e: CanvasEdge): Edge {
 
 // Keep transient selection, zoom and React Flow measurements out of JSON.
 // Only one save may be in flight; edits made meanwhile use its acknowledged version.
-export function FreeCanvas({ canvas, version, send, onFocus, onSync, documentMode = false, localFiles = true, readOnly = false }: Props) {
+export function FreeCanvas({ themeControl, canvas, version, send, onFocus, onSync, documentMode = false, localFiles = true, readOnly = false }: Props) {
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowCard>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const flow = useRef<ReactFlowInstance<FlowCard, Edge>>();
@@ -707,6 +708,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, onSync, documentMod
       {!readOnly && locked && <Tool icon="lock" title="恢复编辑" active run={() => setLocked(false)} />}
     </div>
     {panel === 'view' && <div className="free-popup free-view">
+      {themeControl}
       <button disabled={!ids.length} onClick={() => { fit(ids); setPanel(undefined); }}>缩放至选区</button>
       <button onClick={() => { void flow.current?.zoomTo(1); setPanel(undefined); }}>恢复 100% 缩放</button>
       <button aria-pressed={map} onClick={() => setMap(!map)}>小地图{map && ' ✓'}</button>

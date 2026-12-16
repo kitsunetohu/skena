@@ -41,9 +41,19 @@ function rpc({ method, params }) {
         edges: [{ id: 'e', fromNode: 'a', toNode: 'b', fromSide: 'right', toSide: 'left' }],
       };
       fs.writeFileSync(sample, JSON.stringify(board));
+      let prefs = { unrelated: 'preserved' },
+        failWrite = false;
       const ctx = await browser.newContext({ colorScheme: theme, viewport: { width: 405, height: 700 } });
       await ctx.route('**/*', (route) => {
         const key = new URL(route.request().url()).pathname.slice(1);
+        if (key === 'kv') {
+          if (route.request().method() === 'PUT') {
+            if (failWrite) return route.fulfill({ status: 503 });
+            prefs = route.request().postDataJSON();
+            return route.fulfill({ status: 204 });
+          }
+          return route.fulfill({ json: prefs });
+        }
         const asset = ['sidebar.js', 'sidebar.css', 'sidebar.html', 'main.js', 'ui/page.html'].includes(key);
         const type = key.endsWith('.css')
           ? 'text/css'
@@ -65,17 +75,18 @@ function rpc({ method, params }) {
         p.setDefaultTimeout(5000);
         p.on('pageerror', (e) => console.error(e.message));
         p.on('console', (m) => {
-          if (m.type() === 'error') console.log(m.text().slice(0, 130));
+          if (m.type() === 'error' && !failWrite) console.log(m.text().slice(0, 130));
         });
       }
       await page.exposeFunction('rpc', rpc);
       await page.goto('https://canvas.test/');
       await page.evaluate(() => {
+        window.calls = {};
         window.cindy = {
           node: { request: window.rpc },
           onHostMessage: (f) => (window.handler = f),
           taskView: async () => ({ ok: true, sessionId: 'task' }),
-          send: (m) => (window.reply = m),
+          send: (m) => (window.calls[m.callId] = window.reply = m),
         };
       });
       await page.addScriptTag({ url: '/main.js' });
@@ -91,6 +102,7 @@ function rpc({ method, params }) {
       }, sample);
       console.log(theme, result.structuredContent?.sidebar, await side.locator('output').textContent());
       assert.equal(result.structuredContent?.sidebar.state, 'rendered');
+      assert.equal(result.structuredContent.sidebar.theme, 'auto');
       await page.evaluate(
         ({ result, theme }) => {
           const frame = document.createElement('iframe');
@@ -110,21 +122,68 @@ function rpc({ method, params }) {
               });
             if (m.method === 'ui/notifications/initialized')
               send({ method: 'ui/notifications/tool-result', params: result });
-            if (m.method === 'tools/call')
-              send({
-                id: m.id,
-                result: (await rpc({ method: m.params.name, params: m.params.arguments })).result,
-              });
+            if (m.method === 'tools/call') {
+              if (m.params.name === 'set_canvas_theme' && Object.keys(m.params.arguments).join() !== 'theme')
+                throw Error('Unexpected theme parameters');
+              const callId = crypto.randomUUID();
+              await handler({ type: 'tool-call', callId, tool: m.params.name, args: m.params.arguments });
+              send({ id: m.id, result: window.calls[callId].result });
+            }
           });
           frame.src = '/ui/page.html';
           document.body.appendChild(frame);
         },
         { result, theme },
       );
-      for (const p of [side, page.frameLocator('iframe')]) {
+      const chat = page.frameLocator('iframe');
+      const gear = (p) => p.locator('[data-icon="settings-gear"]');
+      const pick = (p, label) => p.getByRole('button', { name: label, exact: true }).click();
+      const check = async (p, expected) => {
+        await p
+          .locator(
+            'body' + (expected === 'light' ? '.vscode-light' : ':not(.vscode-light)') + ' .free-canvas',
+          )
+          .waitFor({ timeout: 8000 });
+        const color = await p.locator('.free-canvas').evaluate((el) => getComputedStyle(el).backgroundColor);
+        assert.equal(color, expected === 'light' ? 'rgb(250, 250, 250)' : 'rgb(28, 28, 31)');
+      };
+      await check(chat, theme);
+      await check(side, theme);
+      const other = theme === 'light' ? 'dark' : 'light';
+      await gear(side).click();
+      await pick(side, other === 'light' ? '始终浅色' : '始终深色');
+      await check(side, other);
+      await check(chat, other);
+      assert.deepEqual(prefs, { unrelated: 'preserved', canvasTheme: other });
+      await side.reload();
+      await check(side, other);
+      await gear(chat).click();
+      await pick(chat, theme === 'light' ? '始终浅色' : '始终深色');
+      await check(side, theme);
+      await check(chat, theme);
+      await side.emulateMedia({ colorScheme: other });
+      await gear(side).click();
+      await pick(side, '跟随 Cindy');
+      await check(side, other);
+      assert.equal(prefs.canvasTheme, 'auto');
+      await side.emulateMedia({ colorScheme: theme });
+      await check(side, theme);
+      failWrite = true;
+      await pick(side, other === 'light' ? '始终浅色' : '始终深色');
+      await side.getByRole('alert').waitFor();
+      await check(side, theme);
+      failWrite = false;
+      await gear(side).click();
+      await gear(chat).click();
+      assert.equal(fs.readFileSync(sample, 'utf8'), JSON.stringify(board));
+      console.log('Theme override, sync, reopen, follow host and write failure passed');
+      for (const p of [side, chat]) {
         const node = p.locator('.react-flow__node[data-id="a"]');
         await node.waitFor();
-        assert.equal(await node.evaluate(el=>el.ownerDocument.body.classList.contains('vscode-light')),theme==='light');
+        assert.equal(
+          await node.evaluate((el) => el.ownerDocument.body.classList.contains('vscode-light')),
+          theme === 'light',
+        );
         const icons = await p
           .locator('[data-icon]')
           .evaluateAll((list) =>

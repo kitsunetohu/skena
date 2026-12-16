@@ -1,4 +1,4 @@
-export function connectSidebar({ bind, refresh, show, getSession }) {
+export function connectSidebar({ bind, refresh, show, getSession, hostTheme, receiveTheme }) {
   const task = new URLSearchParams(location.search).get('session');
   const channel = new BroadcastChannel('skena-cindy-v1');
   const requests = new Map();
@@ -7,7 +7,7 @@ export function connectSidebar({ bind, refresh, show, getSession }) {
     const icons = [...document.querySelectorAll('svg[data-icon]')].filter(
       (s) => s.getBoundingClientRect().width && s.querySelector('path')?.getTotalLength() > 0,
     ).length;
-    channel.postMessage({ op: 'mounted', task, token, state, nodes, icons });
+    channel.postMessage({ op: 'mounted', task, token, state, nodes, icons, theme: document.body.dataset.canvasTheme });
   }
   function sideRpc(method, args) {
     const id = crypto.randomUUID();
@@ -35,10 +35,11 @@ export function connectSidebar({ bind, refresh, show, getSession }) {
     const scheme = getComputedStyle(document.documentElement).colorScheme;
     const light =
       scheme === 'light' || (scheme !== 'dark' && !matchMedia('(prefers-color-scheme: dark)').matches);
-    document.body.classList.toggle('vscode-light', light);
+    hostTheme(light ? 'light' : 'dark');
   }
   theme();
   channel.onmessage = async ({ data: m }) => {
+    if (m.op === 'theme') return receiveTheme(m.theme);
     if (m.op === 'reply') return requests.get(m.id)?.(m.result);
     if (m.op !== 'bind' || m.task !== task || m.token === getSession()) return;
     const state = await bind(m);
