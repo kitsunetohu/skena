@@ -32,7 +32,7 @@ lines.on('line', line => {
   replies.get(id)({ ok: true, result });
   replies.delete(id);
 });
-vm.runInNewContext(Buffer.from(archive['main.js']).toString(), { cindy: {
+vm.runInNewContext(Buffer.from(archive['main.js']).toString(), { BroadcastChannel: class {}, cindy: {
   onHostMessage(fn) { handler = fn; },
   node: { request({ method, params, callId }) {
     return new Promise(resolve => {

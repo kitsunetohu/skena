@@ -1,3 +1,4 @@
+import { CanvasIcon } from './CanvasIcon';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ReactFlow, Background, Controls, MiniMap, SelectionMode, Handle, Position, NodeResizer, ConnectionMode,
@@ -84,7 +85,7 @@ function Tool({ icon, title, run, active, disabled }: {
   icon: string; title: string; run: () => void; active?: boolean; disabled?: boolean;
 }) {
   return <button type="button" title={title} aria-label={title} aria-pressed={active}
-    disabled={disabled} onClick={run}><i className={'codicon codicon-' + icon} /></button>;
+    disabled={disabled} onClick={run}><CanvasIcon name={icon} /></button>;
 }
 
 type Props = {
@@ -157,12 +158,12 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
         {n.type === 'text' && <MarkdownRenderer content={n.text} />}
         {n.type === 'file' && (file.fileType === 'image' && file.resourceUri
           ? <img src={file.resourceUri} alt={n.file} draggable={false} />
-          : <><div className="free-file"><i className="codicon codicon-file-text" />{n.file}</div>
+          : <><div className="free-file"><CanvasIcon name="file-text" />{n.file}</div>
             {file.status === 'error' ? <small>无法读取文件</small> :
               file.fileType === 'video' ? <video src={file.resourceUri} controls className="nodrag" /> :
               file.fileType === 'audio' ? <audio src={file.resourceUri} controls className="nodrag" /> :
               file.fileType === 'markdown' && <MarkdownRenderer content={noteExcerpt(file.content, n.subpath)} baseUri={n.file} />}</>)}
-        {n.type === 'link' && <div className="free-link"><i className="codicon codicon-link" />
+        {n.type === 'link' && <div className="free-link"><CanvasIcon name="link" />
           {data.allowLinks && /^https?:\/\//i.test(n.url) ? <a className="nodrag" href={n.url}>{n.url}</a> : n.url}</div>}
       </div>}
   </div>;
@@ -231,7 +232,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, onSync, documentMod
     ? <button onClick={() => commit(updateNote(current.current, note.id, !note.resolved))}>
       {note.resolved ? '重新打开' : '标记完成'}</button>
     : <button aria-expanded={panel === 'note'} title="给 Agent 留批注" onClick={() => toggle('note')}>
-      <i className="codicon codicon-comment" />批注</button>);
+      <CanvasIcon name="comment" />批注</button>);
   const draft = useRef<HTMLTextAreaElement>(null);
   function addNote() {
     const body = draft.current?.value.trim();
@@ -805,7 +806,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, onSync, documentMod
       left: Math.max(4, Math.min(menu.x, innerWidth - 205)), top: Math.max(4, Math.min(menu.y, innerHeight - 320)),
     }} onClick={() => setMenu(undefined)} onContextMenu={e => e.preventDefault()}>
       {!hasSelection && tools.map(([k,icon,name]) =>
-        <button key={k} onClick={() => add(k, at(menu))}><i className={'codicon codicon-' + icon} />添加{name}</button>)}
+        <button key={k} onClick={() => add(k, at(menu))}><CanvasIcon name={icon} />添加{name}</button>)}
       {(single || edge) && <button onClick={edit}>编辑或打开</button>}
       {noteAction}
       {!!ids.length && <>
@@ -828,7 +829,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, onSync, documentMod
         <button key={type} title={'添加' + name + ' · 可拖出'} draggable
           onDragStart={e => { e.dataTransfer.setData('application/x-skena-card', type); e.dataTransfer.effectAllowed = 'copy'; }}
           onClick={() => type === 'group' && ids.length ? group() : add(type, at())}>
-          {type === 'group' ? <LayoutIcon mode="group" /> : <i className={'codicon codicon-' + icon} />}
+          {type === 'group' ? <LayoutIcon mode="group" /> : <CanvasIcon name={icon} />}
         </button>)}
     </div>}
     {label && <input className="free-label" aria-label="连线文字" autoFocus defaultValue={label.label}

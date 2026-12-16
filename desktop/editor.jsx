@@ -5,13 +5,14 @@ import { decode } from './board.mjs';
 import { App } from '@modelcontextprotocol/ext-apps';
 import { FreeCanvas } from '../src/webview/canvas/FreeCanvas';
 import '@xyflow/react/dist/style.css';
-import '@vscode/codicons/dist/codicon.css';
+import { connectSidebar } from './sidebar.mjs';
 import '../src/webview/styles/free-canvas.css';
 import './editor.css';
 
 const app = new App({ name: 'Skena Canvas', version: SKENA_VERSION }, {}, { autoResize: false });
 const extensions = new OpenAIExtensions(app);
 let hostUri, readOnly = false;
+let sideRpc, taskReadOnly = false;
 const local = document.body.hasAttribute('data-local');
 const root = createRoot(document.querySelector('main'));
 const status = document.querySelector('output');
@@ -45,7 +46,7 @@ async function fileRpc(name, args) {
 }
 async function rpc(name, args) {
   if (hostUri) return fileRpc(name, { revision, ...args });
-  const r = local ? await fetch('/canvas', {
+  const r = sideRpc ? await sideRpc(name, { revision, ...args }) : local ? await fetch('/canvas', {
     method: 'POST', headers: { Authorization: 'Bearer ' + session },
     body: JSON.stringify({ name, revision, ...args }),
   }).then(response => {
@@ -111,7 +112,7 @@ function syncStatus(text) {
 }
 function display(r) {
   revision = r.structuredContent.revision;
-  readOnly = !!r._meta.readOnly;
+  readOnly = taskReadOnly || !!r._meta.readOnly;
   root.render(<FreeCanvas key={mount} readOnly={readOnly} canvas={r._meta.board} version={++generation}
     localFiles={false} send={send} onSync={syncStatus} onFocus={() => {}} />);
 }
@@ -189,12 +190,30 @@ app.ontoolresult = result => {
   if (result.structuredContent?.file) return void openFile(result.structuredContent.file);
   if (result.isError) return show(result.content?.[0]?.text || '打开失败');
   if (!result._meta?.session || session || hostUri) return;
+  taskReadOnly = !!result._meta.readOnly;
   session = result._meta.session;
   document.querySelector('strong').textContent = result.structuredContent.name;
   void refresh();
   setInterval(() => refresh(), 3500);
 };
-if (local) {
+if (document.body.hasAttribute('data-sidebar')) {
+  sideRpc = connectSidebar({ getSession: () => session, refresh, show, async bind(m) {
+    if (session && (dirty || saving || pressed ||
+        document.activeElement?.matches('textarea,input,[contenteditable=true]') || document.querySelector('.free-note'))) {
+      show('请先保存当前改动，再打开另一张画布');
+      return 'busy';
+    }
+    if (reading) return 'reading';
+    session = m.token;
+    revision = '';
+    mount++;
+    epoch++;
+    root.render(null);
+    document.querySelector('strong').textContent = m.name;
+    show('正在打开…');
+    await refresh(true);
+  } });
+} else if (local) {
   session = location.hash.slice(1);
   document.body.classList.add('side');
   document.title = 'Skena Canvas';

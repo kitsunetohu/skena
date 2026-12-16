@@ -2,7 +2,7 @@
   "name": "skena",
   "displayName": "Skena",
   "description": "在 VS Code 中查看和编辑本地 JSON Canvas，支持连线、分组、批注和跨窗口同步。",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "publisher": "DmitryMarienko",
   "license": "MIT",
   "repository": {
@@ -445,7 +445,7 @@
     "build": "node esbuild.config.mjs",
     "package": "node esbuild.config.mjs --production && vsce package",
     "lint": "eslint src --ext ts,tsx",
-    "test:canvas": "esbuild src/extension/canvasFile.ts --bundle --platform=node --format=esm --outfile=tests/.build/canvasFile.mjs && esbuild src/shared/freeMerge.ts --bundle --format=esm --outfile=tests/.build/freeMerge.mjs && esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && esbuild src/extension/freeFilePath.ts --bundle --format=esm --platform=node --outfile=tests/.build/freeFilePath.mjs && node --test tests/canvas-file.mjs tests/free-merge.mjs tests/free-canvas.mjs tests/free-file-path.mjs tests/obsidian-fixtures.mjs",
+    "test:canvas": "esbuild src/extension/canvasFile.ts --bundle --platform=node --format=esm --outfile=tests/.build/canvasFile.mjs && esbuild src/shared/freeMerge.ts --bundle --format=esm --outfile=tests/.build/freeMerge.mjs && esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && esbuild src/extension/freeFilePath.ts --bundle --format=esm --platform=node --outfile=tests/.build/freeFilePath.mjs && esbuild src/extension/canvasLock.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasLock.mjs && node --test tests/canvas-file.mjs tests/free-merge.mjs tests/free-canvas.mjs tests/free-file-path.mjs tests/obsidian-fixtures.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

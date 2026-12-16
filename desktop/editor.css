@@ -10,3 +10,7 @@ header button { background: #8d71df22; color: inherit; border: none; padding: 4p
 main { position: relative; flex: 1; min-height: 0; }
 .free-body { overflow-wrap: anywhere; }
 .free-body .skena-markdown blockquote { margin: 4px; padding-left: 10px; border-left: 2px solid var(--violet); }
+
+header strong { min-width: 0; }
+header output { flex-shrink: 0; max-width: 65%; }
+.free-tools svg[data-icon] { display: block; margin: auto; }

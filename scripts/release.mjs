@@ -17,6 +17,7 @@ run('--test', 'tests/restricted.mjs');
 run('tests/restricted-ui.mjs');
 run(process.env.npm_execpath, '--prefix', 'desktop', 'run', 'build');
 run('tests/desktop.mjs');
+run('tests/cindy.cjs');
 const vsix = 'dist/skena-' + target + '.vsix';
 run('node_modules/@vscode/vsce/vsce', 'package', '--target', target, '--out', vsix,
   '--githubBranch', 'main');
