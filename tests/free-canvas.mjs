@@ -12,8 +12,8 @@ test('search previews show the literal match in context and preserve card order'
   assert.equal(hit.match, '[C++]');
   assert.equal(hit.after, '示例');
   assert.equal(searchCards(nodes, '')[1].after, '未命名');
-  assert.deepEqual(searchCards(nodes, '研究').map(n => n.id), ['g']);
-  assert.deepEqual(searchCards(nodes, '原话').map(n => n.id), ['f']);
+  assert.deepEqual(searchCards(nodes, '园艺').map(n => n.id), ['g']);
+  assert.deepEqual(searchCards(nodes, '花期').map(n => n.id), ['f']);
   assert.deepEqual(searchCards(nodes, 'JSONCANVAS').map(n => n.id), ['l']);
   assert.deepEqual(searchCards(nodes, '.*'), []);
 });
@@ -21,9 +21,9 @@ test('search previews show the literal match in context and preserve card order'
 const board = {
   custom: { plugin: 'retained' },
   nodes: [
-    { id: 'g', type: 'group', label: '研究', color: '5', x: -80, y: -60, width: 600, height: 230 },
+    { id: 'g', type: 'group', label: '园艺', color: '5', x: -80, y: -60, width: 600, height: 230 },
     { id: 'n', type: 'text', text: '## 问题', color: '#539dbe', x: 0, y: 0, width: 220, height: 145 },
-    { id: 'f', type: 'file', file: '访谈/原话.md', subpath: '#玩家', x: 250, y: 0, width: 220, height: 145 },
+    { id: 'f', type: 'file', file: '花园/花期.md', subpath: '#薄荷', x: 250, y: 0, width: 220, height: 145 },
     { id: 'l', type: 'link', url: 'https://jsoncanvas.org/', x: 460, y: 160, width: 210, height: 130 },
   ],
   edges: [{ id: 'e', fromNode: 'g', toNode: 'l', fromEnd: 'arrow', toEnd: 'none', label: '资料', color: '4' }],
@@ -97,7 +97,7 @@ test('duplication remaps only internal edges, keeps extension fields and omits d
   const { canvas, ids } = duplicateSelection(c, ['g', 'f'], () => String(++id), 800, -50);
   assert.deepEqual(ids, ['1', '2', '3']);
   assert.equal(canvas.nodes[5].nodeLabel, undefined);
-  assert.equal(canvas.nodes[6].subpath, '#玩家');
+  assert.equal(canvas.nodes[6].subpath, '#薄荷');
   assert.equal(canvas.nodes[5].x, 800);
   assert.equal(canvas.nodes[5].y, -50);
   assert.deepEqual(canvas.edges.slice(2), [{ ...c.edges[1], id: '4', fromNode: '2', toNode: '3' }]);

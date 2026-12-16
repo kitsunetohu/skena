@@ -61,7 +61,7 @@ try {
   assert.equal(JSON.parse(Buffer.from(archive['ghost.json'])).mcpApps.ui.resources[0].uri, uri);
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
   for (const [host, invoke, peer] of [['ChatGPT', chat, cindy], ['Cindy', cindy, chat], ['SidePanel', chat, cindy]]) {
-    for (const name of ['01-research', '02-media', '03-topology']) {
+    for (const name of ['01-garden', '02-media', '03-topology']) {
       const data = readFileSync('tests/fixtures/obsidian-canvas/' + name + '.canvas', 'utf8');
       writeFileSync(file, data);
       const r = await invoke('open_canvas', { path: file });
@@ -73,7 +73,7 @@ try {
     assert.ok((await invoke('refresh_canvas', { session: 'wrong', revision: '' })).isError);
     writeFileSync(file, JSON.stringify({ custom: { keep: 1 }, nodes: [
       { id: 'a', type: 'text', x: 0, y: 0, width: 250, height: 140, text: '初始卡片', extra: 42 },
-      { id: 'b', type: 'text', x: 370, y: 0, width: 250, height: 140, text: '对比方案' },
+      { id: 'b', type: 'text', x: 370, y: 0, width: 250, height: 140, text: '行程清单' },
     ], edges: [] }));
     const opened = await invoke('open_canvas', { path: file });
     const side = host === 'SidePanel';
@@ -209,7 +209,7 @@ try {
     assert.equal(board().nodes[0].text, '磁盘最新版本');
     if (side) {
       writeFileSync(file, readFileSync('tests/fixtures/obsidian-canvas/04-collaboration.canvas'));
-      await ui.locator('h2').filter({ hasText: '验证方案' }).waitFor();
+      await ui.locator('h2').filter({ hasText: '准备行囊' }).waitFor();
       await ui.locator('.react-flow__controls-fitview').click();
       await page.waitForTimeout(450);
       await page.screenshot({ path: join(root, 'demo.png') });

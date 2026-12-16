@@ -1,13 +1,23 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('./fixtures/obsidian-canvas/', import.meta.url);
 const load = name => JSON.parse(readFileSync(new URL(name + '.canvas', root), 'utf8'));
 const contains = (a, b) => b.x >= a.x && b.y >= a.y &&
   b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
 
-for (const name of ['01-research', '02-media', '03-topology', '05-stargazing']) {
+test('public canvas examples contain no personal paths or contact details', () => {
+  const privateData = /(?:(?<![a-z])[a-z]:[\\/]|file:\/\/|\/(?:Users|home)\/|[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|(?<!\d)1[3-9]\d{9}(?!\d))/i;
+  for (const file of readdirSync(root)) {
+    if (!/\.(?:canvas|svg|md)$/i.test(file)) continue;
+    const text = readFileSync(new URL(file, root), 'utf8');
+    // Report only the filename, not the matching content, in public CI logs.
+    assert.ok(!privateData.test(text), 'Check public example: ' + file);
+  }
+});
+
+for (const name of ['01-garden', '02-media', '03-topology', '05-stargazing']) {
   test(name + ' has complete nodes, distinct IDs, valid connections and no unintended overlaps', () => {
     const { nodes, edges } = load(name);
     const ids = new Set(nodes.map(n => n.id));
@@ -44,7 +54,7 @@ test('collaboration fixture exposes a pending task as Markdown with a direct lin
 });
 
 test('nested group retains two child groups, four cards and a cross-group edge', () => {
-  const { nodes, edges } = load('01-research');
+  const { nodes, edges } = load('01-garden');
   const [outer, first, second, proposal] = nodes;
   assert.ok(outer.x < 0 && outer.y < 0);
   assert.deepEqual(nodes.slice(1).filter(n => contains(outer, n) && n.type === 'group'), [first, second]);
@@ -64,10 +74,10 @@ test('media dependencies and all four arrow combinations are present', () => {
   assert.equal(new Set(edges.map(e => e.fromEnd + '/' + e.toEnd)).size, 4);
 });
 
-test('large graph has eight linked twelve-stage paths and 21 comparison edges', () => {
+test('large graph has eight linked twelve-stage paths and 21 cross-links', () => {
   const { nodes, edges } = load('03-topology');
   assert.equal(nodes.length, 96);
-  assert.equal(edges.filter(e => e.label === '对照').length, 21);
+  assert.equal(edges.filter(e => e.label === '拼接').length, 21);
   assert.equal(edges.length, 109);
   for (let i = 0; i < nodes.length; i++) {
     if (i % 12) assert.ok(edges.some(e => e.fromNode === nodes[i - 1].id && e.toNode === nodes[i].id));

@@ -9,7 +9,7 @@
       "height": 250,
       "color": "5",
       "file": "note.md",
-      "subpath": "#玩家记录"
+      "subpath": "#湖畔小记"
     },
     {
       "id": "0000000000000002",
@@ -29,7 +29,7 @@
       "width": 410,
       "height": 250,
       "color": "1",
-      "text": "## 对照清单\n- [x] 标记卡点\n- [ ] 补录二次尝试\n\n> 先观察行为，再追问原因。\n\n事件名：`first_target`"
+      "text": "## 出发清单\n- [x] 下载地图\n- [ ] 装好水壶\n\n> 沿湖走到风车旁，再转向码头。\n\n路线名：`lake_walk`"
     },
     {
       "id": "0000000000000004",
@@ -51,7 +51,7 @@
       "toSide": "left",
       "fromEnd": "arrow",
       "toEnd": "arrow",
-      "label": "访谈与路径相互印证",
+      "label": "地图和游记互相参照",
       "color": "5"
     },
     {
@@ -62,7 +62,7 @@
       "toSide": "top",
       "fromEnd": "arrow",
       "toEnd": "none",
-      "label": "追问来源",
+      "label": "查看游记",
       "color": "1"
     },
     {
