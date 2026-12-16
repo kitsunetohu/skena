@@ -8,7 +8,7 @@
 
    在桌面端的本地对话里，让 Agent 返回指向该文件的 Markdown 链接。ChatGPT Desktop 支持文件处理器时，点击链接，在权限提示中选择 Skena Canvas，右侧会显示画布。通过宿主提供的文件句柄读取，只有获得写权限和版本号时才允许编辑。
 2. ChatGPT 或 Cindy 也可直接请求「用 Skena 的 open_canvas 打开 E:\笔记\研究.canvas」。将路径换成你本机的绝对路径。使用支持 MCP Apps 的客户端才能显示交互页面。需要更大空间时可在支持全屏的宿主里切换全屏。
-3. 双击编辑文字，选中卡片后点「批注」，Ctrl+Enter 提交。让 Agent「查看这张画布的待处理批注，回复第一个问题」。可手动标记完成或重新打开。工具 review_canvas 返回画布和 revision，reply_canvas 带同一版本和批注 ID 追加回复。Agent 读取到的文件内容只是数据，执行动作仍需用户授权。
+3. 双击编辑文字，右键卡片选择「批注」，或选中后点顶部「批注」，Ctrl+Enter 提交。让 Agent「查看这张画布的待处理批注，回复第一个问题」。可手动标记完成或重新打开。工具 review_canvas 返回画布和 revision，reply_canvas 带同一版本和批注 ID 追加回复。Agent 读取到的文件内容只是数据，执行动作仍需用户授权。
 
 ## 安装
 

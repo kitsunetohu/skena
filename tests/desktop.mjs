@@ -126,12 +126,19 @@ try {
     assert.equal(board().nodes[0].text, '已编辑 **正文**');
     assert.ok((await invoke('save_canvas', { session: opened._meta.session,
       revision: opened.structuredContent.revision, json: '{"nodes":[]}' })).isError);
-    await first.click();
-    await ui.getByTitle('给 Agent 留批注').click();
+    if (side) {
+      await first.click();
+      await ui.getByTitle('给 Agent 留批注').click();
+    } else {
+      await ui.locator('[data-id="b"].react-flow__node').click();
+      await first.click({ button: 'right' });
+      await ui.locator('.free-menu').getByText('批注', { exact: true }).click();
+    }
     await ui.getByLabel('批注内容').fill('请核对这一条');
     await page.keyboard.press('Control+Enter');
     await ui.getByText('请核对这一条', { exact: true }).waitFor();
     await ui.getByText('已保存', { exact: true }).waitFor();
+    assert.equal(await ui.locator('.pending-note').count(), 1);
     const list = await vscode.callTool({ name: 'canvas_list', arguments: { canvasPath: file } });
     assert.match(list.content[0].text, /待处理 @agent .*请核对这一条/);
     const review = (await peer('review_canvas', { path: file })).structuredContent;
@@ -144,6 +151,7 @@ try {
     assert.ok((await peer('reply_canvas', reply)).isError);
     await ui.getByText('已经核实', { exact: false }).first().waitFor();
     assert.equal((await invoke('review_canvas', { path: file })).structuredContent.pending.length, 0);
+    assert.equal(await ui.locator('.pending-note').count(), 0);
     await page.screenshot({ path: join(root, host + '.png') });
     const changed = await vscode.callTool({ name: 'canvas_update_node', arguments: {
       canvasPath: file, ref: 'b', content: '来自 VS Code 的更新',

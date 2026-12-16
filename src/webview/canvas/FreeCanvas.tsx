@@ -121,13 +121,14 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
   }, [data, selected, locked, n]);
   const original = n.type === 'text' ? n.text : group ? n.label : n.type === 'link' ? n.url : '';
   const accent = cardColor(n.color);
+  const pendingNote = n.color === '3' && annotation(n)?.resolved === false;
   const style = {
     '--accent': accent ?? 'var(--line)',
     backgroundImage: group && file.resourceUri ? 'url("' + file.resourceUri + '")' : undefined,
     backgroundSize: group && n.backgroundStyle === 'ratio' ? 'contain' : group && n.backgroundStyle === 'repeat' ? 'auto' : 'cover',
     backgroundRepeat: group && n.backgroundStyle === 'repeat' ? 'repeat' : 'no-repeat',
   } as React.CSSProperties;
-  return <div className={'free-card' + (group ? ' free-group' : '') + (accent ? ' tinted' : '')}
+  return <div className={'free-card' + (group ? ' free-group' : '') + (accent ? ' tinted' : '') + (pendingNote ? ' pending-note' : '')}
     style={style} onDoubleClick={e => {
       e.stopPropagation();
       if (n.type === 'file') data.open(n.file);
@@ -214,6 +215,11 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
   const wires = selectedEdges.map(e => e.id);
   const single = selected.length === 1 ? selected[0].data.card : undefined;
   const note = annotation(single);
+  const noteAction = single && (note
+    ? <button onClick={() => commit(updateNote(current.current, note.id, !note.resolved))}>
+      {note.resolved ? '重新打开' : '标记完成'}</button>
+    : <button aria-expanded={panel === 'note'} title="给 Agent 留批注" onClick={() => toggle('note')}>
+      <i className="codicon codicon-comment" />批注</button>);
   const draft = useRef<HTMLTextAreaElement>(null);
   function addNote() {
     const body = draft.current?.value.trim();
@@ -657,11 +663,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
     {!locked && hasSelection && <div className="free-selection">
       <small>{ids.length || wires.length} {ids.length ? '项' : '条线'}</small>
       {(single || edge) && <Tool icon="edit" title={edge ? '编辑连线文字' : '编辑或打开 · Enter'} run={edit} />}
-      {single && (note
-        ? <button onClick={() => commit(updateNote(current.current, note.id, !note.resolved))}>
-          {note.resolved ? '重新打开' : '标记完成'}</button>
-        : <button aria-expanded={panel === 'note'} title="给 Agent 留批注" onClick={() => toggle('note')}>
-          <i className="codicon codicon-comment" />批注</button>)}
+      {noteAction}
       {ids.length > 1 && <button title="创建分组 · Ctrl+G" onClick={group}><LayoutIcon mode="group" />打组</button>}
       {hasGroup && <button title="解组 · Ctrl+Shift+G" onClick={ungroup}><LayoutIcon mode="ungroup" />解组</button>}
       {localFiles && single?.type === 'group' && <Tool icon="file-media" title="分组背景" run={() => toggle('background')} />}
@@ -751,6 +753,7 @@ export function FreeCanvas({ canvas, version, send, onFocus, localFiles = true, 
       {!hasSelection && tools.map(([k,icon,name]) =>
         <button key={k} onClick={() => add(k, at(menu))}><i className={'codicon codicon-' + icon} />添加{name}</button>)}
       {(single || edge) && <button onClick={edit}>编辑或打开</button>}
+      {noteAction}
       {!!ids.length && <>
         <button onClick={group}>创建分组 <small>Ctrl+G</small></button>
         {hasGroup && <button onClick={ungroup}>解组 <small>Ctrl+Shift+G</small></button>}

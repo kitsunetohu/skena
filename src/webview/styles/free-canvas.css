@@ -11,6 +11,8 @@
   --card-1: #ef7777;
   --card-2: #e8a35d;
   --card-3: #dfc15b;
+  --note-paper: #484438;
+  --note-border: #a99b71;
   --card-4: #68bc94;
   --card-5: #65b6d5;
   --card-6: #ae93ed;
@@ -32,6 +34,8 @@
   --card-1: #c74747;
   --card-2: #c47627;
   --card-3: #b59822;
+  --note-paper: #fffbea;
+  --note-border: #d9c990;
   --card-4: #359369;
   --card-5: #378eb5;
   --card-6: #8362ca;
@@ -49,6 +53,10 @@
 .free-card.tinted {
   background-color: color-mix(in srgb, var(--accent) 9%, var(--surface));
   border-color: color-mix(in srgb, var(--accent) 75%, var(--surface));
+}
+.free-card.pending-note {
+  background-color: var(--note-paper);
+  border-color: var(--note-border);
 }
 .free-card.free-group {
   background-color: color-mix(in srgb, var(--accent) 8%, transparent);
