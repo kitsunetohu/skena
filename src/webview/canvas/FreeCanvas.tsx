@@ -5,7 +5,7 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import type { CanvasData, CanvasEdge, CanvasNode, NodeSide, MsgCanvasSaved } from '../../shared/types';
-import { noteExcerpt, cardColor, moveCards, alignSelection, duplicateSelection, expandSelection, groupSelection, ungroupSelection } from '../../shared/freeCanvas';
+import { searchCards, noteExcerpt, cardColor, moveCards, alignSelection, duplicateSelection, expandSelection, groupSelection, ungroupSelection } from '../../shared/freeCanvas';
 import { merge3 } from '../../shared/canvasMerge';
 import { useFileContent } from '../hooks/useFileContent';
 import { MarkdownRenderer } from '../renderers/MarkdownRenderer';
@@ -536,11 +536,17 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
     setMenu(undefined);
     setPanel(panel === name ? undefined : name);
   }
-  function searchText(n: CanvasNode) {
-    return n.type === 'text' ? n.text : n.type === 'file' ? n.file : n.type === 'group' ? n.label ?? '' : n.type === 'link' ? n.url : '';
+  const [resultIndex, setResultIndex] = useState(0);
+  const activeResult = useRef<HTMLButtonElement>(null);
+  const matches = panel === 'search' ? searchCards(current.current.nodes, query) : [];
+  const index = Math.min(resultIndex, matches.length - 1);
+  useLayoutEffect(() => {
+    activeResult.current?.scrollIntoView({ block: 'nearest' });
+  }, [panel, query, index]);
+  function locate(id: string) {
+    select([id]);
+    fit([id]);
   }
-  const matches = panel === 'search' ? current.current.nodes.filter(n =>
-    searchText(n).toLowerCase().includes(query.toLowerCase())) : [];
   const hasSelection = ids.length + wires.length > 0;
   const mode = edge?.fromEnd === 'arrow' ? edge.toEnd === 'none' ? '反向' : '双向' : edge?.toEnd === 'none' ? '无向' : '单向';
 
@@ -682,22 +688,33 @@ export function FreeCanvas({ canvas, version, send, onFocus }: Props) {
       <button onClick={() => patch(single.id, { background: undefined })}>移除背景</button>
     </div>}
     {panel === 'search' && <div className="free-popup free-search">
-      <input autoFocus placeholder="查找文本、文件、分组或网址" value={query} onChange={e => setQuery(e.target.value)}
+      <input autoFocus role="combobox" aria-label="查找卡片" aria-expanded="true" aria-controls="card-results"
+        aria-activedescendant={matches.length ? 'result-' + index : undefined}
+        placeholder="查找文本、文件、分组或网址" value={query}
+        onFocus={e => e.target.select()}
+        onChange={e => { setQuery(e.target.value); setResultIndex(0); }}
         onKeyDown={e => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === 'Escape') setPanel(undefined);
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && matches.length) {
-            select([matches[0].id]); fit([matches[0].id]);
+          if (!matches.length) return;
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setResultIndex((index + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
           }
+          if (e.key === 'Enter') locate(matches[index].id);
         }} />
       {!matches.length && <small>没有匹配的卡片</small>}
-      {matches.map(n => <button key={n.id} onClick={() => { select([n.id]); fit([n.id]); }}>
-        {searchText(n).slice(0, 80) || '未命名'}</button>)}
+      <div id="card-results" role="listbox" aria-label="匹配的卡片">
+        {matches.map((n, i) => <button key={n.id} id={'result-' + i} role="option" aria-selected={i === index}
+          ref={i === index ? activeResult : undefined} tabIndex={-1} onClick={() => locate(n.id)}>
+          {n.before}{n.match && <mark>{n.match}</mark>}{n.after}</button>)}
+      </div>
     </div>}
     {panel === 'help' && <div className="free-popup free-help">
       <strong>画布操作</strong>
       {['空白左拖框选 · Shift 点选增减','空格拖动平移 · Ctrl 滚轮缩放','Ctrl+G 打组 · Ctrl+Shift+G 解组',
         'Alt 拖动复制 · Shift 拖动锁轴','双击编辑 · 拖动连接点连线','拖线至空白处创建相连卡片',
-        'Shift+1 查看全图 · Shift+2 查看选区','方向键微调 · Esc 取消选择'].map(t => <span key={t}>{t}</span>)}
+        'Shift+1 查看全图 · Shift+2 查看选区','方向键微调 · Esc 取消选择', 'Ctrl+F 查找 · ↑↓ 选择 · 回车定位'].map(t => <span key={t}>{t}</span>)}
     </div>}
     {menu && <div className="free-popup free-menu" style={{
       left: Math.max(4, Math.min(menu.x, innerWidth - 205)), top: Math.max(4, Math.min(menu.y, innerHeight - 320)),

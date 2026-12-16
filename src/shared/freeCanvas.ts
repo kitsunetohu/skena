@@ -8,6 +8,21 @@ export function isFreeCanvas(c: CanvasData): boolean {
     && c.nodes.every(n => ['group', 'text', 'file', 'link'].includes(n.type));
 }
 
+export function searchCards(nodes: CanvasNode[], query: string) {
+  // Match the original string so case folding cannot shift the highlight.
+  const pattern = new RegExp(query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu');
+  return nodes.flatMap(n => {
+    const text = n.type === 'text' ? n.text : n.type === 'file' ? n.file :
+      n.type === 'group' ? n.label ?? '' : n.type === 'link' ? n.url : '';
+    const hit = pattern.exec(text);
+    if (!hit) return [];
+    const start = Math.max(0, hit.index - 8);
+    const before = (start ? '…' : '') + text.slice(start, hit.index);
+    const end = hit.index + hit[0].length;
+    return [{ id: n.id, before, match: hit[0], after: text.slice(end, end + 80) || (!text ? '未命名' : '') }];
+  });
+}
+
 export function cardColor(value?: string): string | undefined {
   if (!value) return;
   if (/^#[0-9a-f]{6}$/i.test(value)) return value;

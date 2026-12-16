@@ -2,7 +2,21 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseCanvas } from './.build/canvasIo.mjs';
-import { noteExcerpt, isFreeCanvas, moveCards, cardColor, groupSelection, ungroupSelection, expandSelection, duplicateSelection, alignSelection } from './.build/freeCanvas.mjs';
+import { searchCards, noteExcerpt, isFreeCanvas, moveCards, cardColor, groupSelection, ungroupSelection, expandSelection, duplicateSelection, alignSelection } from './.build/freeCanvas.mjs';
+
+test('search previews show the literal match in context and preserve card order', () => {
+  const nodes = [{ id: 'long', type: 'text', text: '前言'.repeat(100) + '这里是[C++]示例' },
+    { id: 'empty', type: 'group' }, ...board.nodes];
+  const [hit] = searchCards(nodes, ' [c++] ');
+  assert.ok(hit.before.startsWith('…') && hit.before.endsWith('这里是'));
+  assert.equal(hit.match, '[C++]');
+  assert.equal(hit.after, '示例');
+  assert.equal(searchCards(nodes, '')[1].after, '未命名');
+  assert.deepEqual(searchCards(nodes, '研究').map(n => n.id), ['g']);
+  assert.deepEqual(searchCards(nodes, '原话').map(n => n.id), ['f']);
+  assert.deepEqual(searchCards(nodes, 'JSONCANVAS').map(n => n.id), ['l']);
+  assert.deepEqual(searchCards(nodes, '.*'), []);
+});
 
 const board = {
   custom: { plugin: 'retained' },

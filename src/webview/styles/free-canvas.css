@@ -235,7 +235,10 @@
 .free-search, .free-help { left: auto; top: 68px; right: 64px; transform: none; width: min(285px, 68vw); padding: 12px; }
 .free-help { gap: 8px; }
 .free-search input { padding: 8px; border-radius: 5px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); }
-.free-search button { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.free-search [role=listbox] { overflow-y: auto; }
+.free-search button[aria-selected=true] { background: color-mix(in srgb, var(--violet) 14%, transparent); }
+.free-search mark { background: transparent; color: var(--violet); font-weight: 600; }
+.free-search button { width: 100%; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .free-body :is(audio,video) { width: 100%; max-height: calc(100% - 32px); }
 .free-canvas .react-flow__selection, .free-canvas .react-flow__nodesselection-rect {
   background: color-mix(in srgb, var(--violet) 9%, transparent);
