@@ -536,6 +536,7 @@ export type HostToWebview =
   | MsgTimingLogConfig
   | MsgNodePicturesConfig
   | MsgCanvasLoaded
+  | { type: 'canvasSaveFailed'; seq: number }
   | MsgCanvasSaved
   | MsgExportThemeRequest
   | MsgNodesFromDrop

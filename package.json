@@ -246,6 +246,11 @@
           "markdownDescription": "Model used by the floating AI companion. Applies to all providers.\n- **anthropic**: full id, e.g. `claude-opus-4-5`, `claude-sonnet-4-5`.\n- **harness**: full id or a CLI alias like `opus`, `sonnet`, `haiku`.",
           "scope": "window"
         },
+        "skena.ai.showChat": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the AI console by default. Reopen the editor after changing this setting."
+        },
         "skena.ai.provider": {
           "type": "string",
           "enum": [
@@ -423,6 +428,7 @@
     "build": "node esbuild.config.mjs",
     "package": "node esbuild.config.mjs --production && vsce package",
     "lint": "eslint src --ext ts,tsx",
+    "test:canvas": "esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && node --test tests/free-canvas.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

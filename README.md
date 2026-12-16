@@ -1,3 +1,41 @@
+# Skena · 自由画布
+
+这个 Fork 基于 [Skena 0.17.128](https://github.com/dmarienko/skena/tree/2c0e455908415ba57f8e2e8dfa210d310573cd16)，增加了适合编辑 Obsidian `.canvas` 的自由画布视图。下方英文部分保留上游研究视图的说明。商店版不包含本分支改动。
+
+![在 VS Code 中编辑中文研究画布](docs/pics/free-canvas.jpeg)
+
+## 打开和编辑
+
+1. 在 VS Code 打开包含 `.obsidian` 的笔记库根目录，再从资源管理器打开 `.canvas`。如果看到 JSON，选 **Reopen Editor With… → Skena Canvas**。也可以新建空白 `.canvas` 文件。
+2. 双击空白处创建文本卡片。底部工具栏可添加文本、分组和链接。双击卡片编辑，点击外部或按 Ctrl+Enter 保存，Esc 取消。双击文件卡片打开原文件。
+3. 拖动卡片调整位置，选中后拖动边框调整尺寸。拖动分组会带走完全包含在其中的卡片。拖动卡片边缘的连接点创建连线，双击线条编辑标签。选中单个节点或连线后可在顶部更换颜色。
+4. 修改自动写回原文件。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。外部工具改写文件后，视图刷新并重置本地撤销历史。
+5. AI 输入栏默认隐藏，点击右上角对话图标切换。设置 `"skena.ai.showChat": true` 并重新打开画布，可恢复默认显示。隐藏输入栏不会关闭上游 MCP 服务。
+
+## 兼容范围和改动
+
+- 自由视图支持 [JSON Canvas](https://jsoncanvas.org/spec/1.0/) 的文本、文件、链接、分组、连线标签、箭头、六色预设和十六进制颜色。浅色和暗色主题均使用点阵背景、低饱和分组和细选框。编辑器保留原坐标和扩展字段，打开时不平移节点或自动添加分区。
+- 文件引用优先查找工作区内最近的 Obsidian 库根，再按画布所在目录解析。支持 Markdown 和图片预览，其他类型可双击打开。链接显示网址。文件的 `subpath` 会保留，暂不截取指定段落，也不执行 Obsidian 社区插件。
+- 带 Skena 专用节点的文件仍使用研究视图。仅含标准节点、已有 Skena 分区且没有原生分组的文件也保留研究视图。自由视图不使用研究视图的自动排版、节点编号和 Vim 操作。
+- 沿用上游版本检查、外部修改合并和原子写入。启用扩展会在工作区部署 `.vscode/skena-mcp.js` 并配置 `.mcp.json`。通过 MCP 修改时，上游服务可能补充 `nodeLabel` 和 `keepRow`。建议先在副本上验证第三方扩展字段。
+- Windows x64 包含对应的 Typst 原生依赖。修复了复制绝对路径时对 Notion 引用的类型判断，并为文件锁测试增加 Windows 路径检查。
+
+## 从源码安装（Windows x64）
+
+在本分支根目录使用 Node.js 24 和 npm。此包沿用上游扩展 ID，建议使用独立 VS Code 配置测试，避免替换已安装版本。
+
+```powershell
+npm ci
+npm run typecheck
+npm run test:canvas
+npm run package -- --target win32-x64 --out skena-free-win32-x64.vsix
+code --install-extension .\skena-free-win32-x64.vsix --force
+```
+
+---
+
+## 上游研究视图说明
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/dmarienko/skena/main/icons/icon.png" width="128" alt="Skena" />
 </p>

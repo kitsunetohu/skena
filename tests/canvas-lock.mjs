@@ -122,8 +122,14 @@ test('the lock is not in the canvas folder but in a folder only this user can us
   assert.notEqual(lockFolder, path.dirname(fs.realpathSync(p)));
   const st = fs.lstatSync(lockFolder);
   assert.ok(st.isDirectory());
-  assert.equal(st.uid, process.getuid());
-  assert.equal(st.mode & 0o077, 0);
+  if (process.platform === 'win32') {
+    // Windows uses the current user's temp directory instead of POSIX owners and modes.
+    const expected = path.join(os.tmpdir(), `skena-${os.userInfo().username}`, 'locks');
+    assert.equal(fs.realpathSync(lockFolder), fs.realpathSync(expected));
+  } else {
+    assert.equal(st.uid, process.getuid());
+    assert.equal(st.mode & 0o077, 0);
+  }
 });
 
 test('canvases of the same name in different folders have different locks', async () => {

@@ -63,7 +63,7 @@ function parseVaultUri(uri: string): VaultUri | null {
 export class FileResolver {
   private vaults: Map<string, string> = new Map();
 
-  constructor(vaultConfigs: VaultConfig[]) {
+  constructor(vaultConfigs: VaultConfig[], private readonly obsidianRoot?: string) {
     this.updateVaults(vaultConfigs);
   }
 
@@ -104,7 +104,10 @@ export class FileResolver {
     }
 
     // - relative path (relative to .canvas directory)
-    const fsPath = path.resolve(canvasDir, uri);
+    // Obsidian stores paths relative to the vault, even for nested canvases.
+    const candidate = this.obsidianRoot && path.resolve(this.obsidianRoot, uri);
+    const fsPath = candidate && !path.relative(this.obsidianRoot!, candidate).startsWith('..') && fs.existsSync(candidate)
+      ? candidate : path.resolve(canvasDir, uri);
     return { fsPath, fileType: extensionToFileType(path.extname(fsPath)), isNotion: false };
   }
 
