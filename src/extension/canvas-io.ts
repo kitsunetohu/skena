@@ -27,6 +27,7 @@ export function parseCanvas(raw: string): CanvasData {
   }
   const parsed = JSON.parse(trimmed) as Partial<CanvasData>;
   return {
+    ...parsed,
     nodes:    parsed.nodes ?? [],
     edges:    parsed.edges ?? [],
     viewport: parsed.viewport,

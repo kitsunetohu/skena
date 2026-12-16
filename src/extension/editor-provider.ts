@@ -18,7 +18,7 @@ import * as fs from 'fs/promises';
 import { randomUUID } from 'crypto';
 import { readCanvas, writeCanvasJson, createCanvasJson } from './canvas-io';
 import { existsSync, readFileSync } from 'fs';
-import { CanvasFile, type Committed } from './canvasFile';
+import { CanvasFile, watchCanvas, type Committed } from './canvasFile';
 import { uniqueLabels, labelsOf } from '../shared/canvasMerge';
 import { withCanvasLock, CanvasLockTimeout } from './canvasLock';
 import { FileResolver } from './file-resolver';
@@ -44,6 +44,8 @@ import { formatAttachments } from '../shared/chatAttachments';
 import { attachmentBlocks } from './chat-attachments';
 import { EFFORT_LEVELS, shownEffort } from '../shared/aiEffort';
 import { migrateChatUI, type ChatUIState } from '../shared/chatUIState';
+import { freeFilePath } from './freeFilePath';
+import { AUDIO_TYPES, VIDEO_TYPES } from '../shared/media';
 import { buildDroppedNode } from './dropNodes';
 import type { CollectedOutput } from './jupyter/protocol';
 import { renderOutput, hasVisibleOutput } from './jupyter/output';
@@ -92,6 +94,7 @@ import {
 } from '../shared/types';
 import { parseNodeRef, formatNodeRef, findRefTarget } from '../shared/nodeRef';
 import { MAX_FILE_FULL_BYTES, MAX_FILE_PREVIEW_BYTES, MAX_NOTEBOOK_BYTES, NODE_SIZE } from '../shared/constants';
+import { isFreeCanvas } from '../shared/freeCanvas';
 import { normalizeCanvasToOrigin } from '../shared/bounds';
 import { migrateSections, memberCodeCellsInRunOrder, applyLaneFit, outputCellGeom, pinOutputToLane } from '../shared/sectionLanes';
 import { placeOutput, sectionEngineNodes, markKeepRowOnLoad, layoutAround } from '../shared/layoutEngine';
@@ -123,6 +126,7 @@ const NEW_URL       = '__skena_new_url__';
  * a reload: a mark it holds and has not saved yet stays.
  */
 function openedCanvas(raw: CanvasData, was?: CanvasData): CanvasData {
+  if (isFreeCanvas(raw)) return raw;
   const canvas = normalizeCanvasToOrigin(migrateSections(raw, Date.now()));
   const held = new Map((was?.edges ?? []).filter(e => e.keepRow !== undefined).map(e => [e.id, e.keepRow] as const));
   const stored = held.size ? canvas.edges.map(e => (e.keepRow === undefined && held.has(e.id) ? { ...e, keepRow: held.get(e.id) } : e)) : canvas.edges;
@@ -294,7 +298,18 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
   ): Promise<void> {
     const vaults    = await getVaults();
     const canvasDir = path.dirname(document.uri.fsPath);
-    const resolver = new FileResolver(vaults);
+    const workspace = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath;
+    let vaultRoot: string | undefined;
+    if (workspace) {
+      for (let dir = canvasDir; ; dir = path.dirname(dir)) {
+        if (await fs.stat(path.join(dir, '.obsidian')).then(s => s.isDirectory(), () => false)) {
+          vaultRoot = dir;
+          break;
+        }
+        if (dir === workspace || dir === path.dirname(dir)) break;
+      }
+    }
+    const resolver = new FileResolver(vaults, vaultRoot);
 
     // - every write of this file by the host and every reload from it goes through `file`: a write
     //   merges in what another writer changed first, and a webview save based on an older version than
@@ -483,7 +498,12 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
         case 'saveCanvas': {
           // - a save carries the whole canvas: log one that was slow to arrive or to write
           const received = Date.now();
-          await this.handleSaveCanvas(msg, document, file, sendSaved, sendLoaded);
+          try {
+            await this.handleSaveCanvas(msg, document, file, sendSaved, sendLoaded);
+          } catch (e) {
+            send({ type: 'canvasSaveFailed', seq: msg.seq ?? 0 });
+            vscode.window.showErrorMessage(`Skena: failed to save canvas: ${e}`);
+          }
           const transit = msg.sentAt === undefined ? undefined : received - msg.sentAt;
           const took = Date.now() - received;
           if ((transit ?? 0) > SLOW_MS || took > SLOW_MS) skenaChannel().appendLine(`[save] ${msg.delta ? `${msg.delta.upsert.length} of ${msg.delta.order.length} nodes sent` : `${msg.canvas?.nodes.length ?? 0} nodes, whole canvas`}: arrived ${transit ?? '-'} ms after the webview sent it (its clock), written in ${took} ms`);
@@ -635,6 +655,41 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
           }
           break;
         }
+        case 'freePickFiles':
+        case 'freeDropFiles': {
+          if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) break;
+          if (!vscode.workspace.isTrusted || document.uri.scheme !== 'file') {
+            void vscode.window.showWarningMessage('请在受信任的本地工作区中添加画布文件。');
+            break;
+          }
+          let uris: vscode.Uri[] = [];
+          if (msg.type === 'freePickFiles') {
+            const media = ['png', 'jpg', 'jpeg', 'gif', 'svg',
+              ...Object.keys({ ...AUDIO_TYPES, ...VIDEO_TYPES }).map(ext => ext.slice(1))];
+            uris = await vscode.window.showOpenDialog({
+              defaultUri: vscode.Uri.file(vaultRoot ?? canvasDir),
+              canSelectMany: true, canSelectFiles: true, canSelectFolders: false,
+              openLabel: '添加到画布',
+              filters: msg.media ? { '图片、音频和视频': media } : undefined,
+            }) ?? [];
+          } else if (Array.isArray(msg.uris)) {
+            for (const raw of msg.uris) {
+              if (typeof raw !== 'string' || !raw.startsWith('file:')) continue;
+              try { uris.push(vscode.Uri.parse(raw, true)); } catch { /* malformed URI */ }
+            }
+          }
+          const files = new Set<string>();
+          let skipped = false;
+          for (const uri of uris) {
+            const ref = uri.scheme === 'file' && !uri.authority && !uri.query && !uri.fragment
+              && await freeFilePath(uri.fsPath, canvasDir, workspace, vaultRoot);
+            if (ref) files.add(ref);
+            else skipped = true;
+          }
+          if (files.size) send({ type: 'freeFiles', x: msg.x, y: msg.y, files: [...files] });
+          if (skipped) void vscode.window.showWarningMessage('已跳过无法读取或位于当前笔记库、工作区范围外的文件。');
+          break;
+        }
         case 'dropFiles':            this.handleDropFiles(msg.uris, msg.position, canvasDir, resolver, send, msg.connectTo); break;
         case 'renderMarkdown': {
           try {
@@ -751,7 +806,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
         }
         case 'copyAbsolutePath': {
           const resolved = resolver.resolve(msg.uri, canvasDir);
-          if (resolved?.fsPath) {
+          if (resolved && !resolved.isNotion && resolved.fsPath) {
             await vscode.env.clipboard.writeText(resolved.fsPath);
             vscode.window.setStatusBarMessage(`Copied: ${resolved.fsPath}`, 3000);
           }
@@ -828,10 +883,6 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
       }
     });
 
-    // - watch for external changes to the .canvas file itself (Obsidian, git pull, MCP). Our own writes
-    //   are told apart by content: the file holding the text the host last wrote is no change.
-    const canvasWatcher = vscode.workspace.createFileSystemWatcher(document.uri.fsPath);
-
     // - reload the webview from disk after an external write.
     // - SOFT reload: send canvasLoaded WITHOUT canvasChanged — the latter sets
     // - ready=false which unmounts CanvasView ("Loading canvas…" flash). CanvasView
@@ -852,16 +903,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
       } catch { /* ignore parse errors during in-progress external edits */ }
     };
 
-    // - debounce: an AI add-note is two writes (canvas_add_node + canvas_add_edge);
-    // - coalesce rapid external writes into a single reload to avoid double redraw
-    let reloadTimer: ReturnType<typeof setTimeout> | null = null;
-    const onCanvasFileEvent = () => {
-      if (reloadTimer) clearTimeout(reloadTimer);
-      reloadTimer = setTimeout(() => { reloadTimer = null; void reloadFromDisk(); }, 200);
-    };
-    canvasWatcher.onDidChange(onCanvasFileEvent);
-    // - another writer that writes atomically (renames a temp file onto the canvas) shows as a create
-    canvasWatcher.onDidCreate(onCanvasFileEvent);
+    const canvasWatcher = watchCanvas(vscode, document.uri, reloadFromDisk);
 
     // - helper: convert an absolute fsPath to the URI the canvas node uses.
     // - MUST return the same form the node's `file` field was stored with:
@@ -919,6 +961,8 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
     panel.onDidChangeViewState(({ webviewPanel }) => {
       if (webviewPanel.active) {
         SkenaEditorProvider.activePanel = webviewPanel;
+        // Recheck when returning to a tab after suspended or missed watcher events.
+        canvasWatcher.refresh();
         // - authoritative "navigated back to this canvas" signal → let the webview
         // - restore chat focus if it had it when the user left (window focus is noisy)
         send({ type: 'panelActivated' });
@@ -1134,6 +1178,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
       // - a delta is applied to the host's canvas, which is the version it was made from (save checked it)
       const sent = msg.delta ? applySaveDelta(document.canvas, msg.delta) : msg.canvas ?? null;
       if (!sent) return null;
+      if (isFreeCanvas(document.canvas) && isFreeCanvas(sent)) return { ...document.canvas, ...sent, metadata: document.canvas.metadata };
       // - the webview snapshot is nodes/edges only; it does NOT own canvas metadata (aiModel is
       // - set host-side via pickModel). Keep the host's metadata authoritative, else this
       // - auto-save clobbers metadata.aiModel back to null and the per-canvas model is lost on reopen.
@@ -1166,16 +1211,11 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
         },
       };
     };
-    try {
-      const r = await file.save(msg.baseVersion, build);
-      // - refused (its base is older than the file): the webview merges its changes into the current canvas and saves again
-      // - written as it was: the webview's base moves on; relabelled: it is sent what was written
-      if (r.written && !relabelled) sendSaved(msg.seq ?? 0, r.version, r.prevVersion);
-      else if (r.written) sendLoaded(document.canvas, r.version);
-      else sendLoaded(r.canvas, r.version);
-    } catch (e) {
-      vscode.window.showErrorMessage(`Skena: failed to save canvas: ${e}`);
-    }
+    const r = await file.save(msg.baseVersion, build);
+    // A stale save gets the newer snapshot so the editor can rebase its changes.
+    if (r.written && !relabelled) sendSaved(msg.seq ?? 0, r.version, r.prevVersion);
+    else if (r.written) sendLoaded(document.canvas, r.version);
+    else sendLoaded(r.canvas, r.version);
   }
 
   private async handleOpenFile(
@@ -2714,7 +2754,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
   </style>
 </head>
 <body>
-  <div id="root" data-plotly-uri="${plotlyUri}"></div>
+  <div id="root" data-chat="${vscode.workspace.getConfiguration('skena').get('ai.showChat', false)}" data-plotly-uri="${plotlyUri}"></div>
   <script src="${scriptUri}"></script>
 </body>
 </html>`;

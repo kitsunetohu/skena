@@ -1,0 +1,12 @@
+body { --vscode-font-family: system-ui; margin: 0; height: 570px; display: flex; flex-direction: column;
+  color: #cccbd2; background: #1c1c1f; font: 13px system-ui; overflow: hidden; }
+body.full, body.side { height: 100vh; }
+body.vscode-light { color: #36343e; background: #fafafa; }
+header { display: flex; padding: 8px 12px; align-items: center; gap: 10px; border-bottom: 1px solid #8883; }
+header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header output { margin-left: auto; font-size: 12px; opacity: .85; overflow-wrap: anywhere; }
+header button { background: #8d71df22; color: inherit; border: none; padding: 4px 8px; cursor: pointer;
+  font: inherit; border-radius: 6px; white-space: nowrap; }
+main { position: relative; flex: 1; min-height: 0; }
+.free-body { overflow-wrap: anywhere; }
+.free-body .skena-markdown blockquote { margin: 4px; padding-left: 10px; border-left: 2px solid var(--violet); }

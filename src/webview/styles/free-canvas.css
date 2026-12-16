@@ -1,0 +1,289 @@
+/* The canvas has its own neutral surfaces, independent of syntax highlighting. */
+.free-canvas {
+  --paper: #1c1c1f;
+  --surface: #262629;
+  --ink: #e0dfe4;
+  --muted: #acaab5;
+  --line: #48484e;
+  --wire: #94929e;
+  --dot: #37373c;
+  --violet: #a78bfa;
+  --card-1: #ef7777;
+  --card-2: #e8a35d;
+  --card-3: #dfc15b;
+  --note-paper: #484438;
+  --note-border: #a99b71;
+  --card-4: #68bc94;
+  --card-5: #65b6d5;
+  --card-6: #ae93ed;
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 15px/1.65 var(--vscode-font-family), "Microsoft YaHei", sans-serif;
+}
+.vscode-light .free-canvas, .vscode-high-contrast-light .free-canvas {
+  --paper: #fafafa;
+  --surface: #fff;
+  --ink: #29282d;
+  --line: #d2d1d7;
+  --wire: #81808c;
+  --muted: #676573;
+  --dot: #dddde3;
+  --violet: #7550d2;
+  --card-1: #c74747;
+  --card-2: #c47627;
+  --card-3: #b59822;
+  --note-paper: #fffbea;
+  --note-border: #d9c990;
+  --card-4: #359369;
+  --card-5: #378eb5;
+  --card-6: #8362ca;
+}
+.free-canvas .react-flow__background { background: var(--paper); }
+.free-card {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--surface) center;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 2px 5px #0001;
+}
+.free-card.tinted {
+  background-color: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 75%, var(--surface));
+}
+.free-card.pending-note {
+  background-color: var(--note-paper);
+  border-color: var(--note-border);
+}
+.free-card.free-group {
+  background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 47%, transparent);
+  box-shadow: none;
+}
+.free-title {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tinted .free-title { color: var(--accent); }
+.free-canvas .selected .free-card {
+  outline: 2px solid var(--violet);
+  outline-offset: 3px;
+}
+.free-body, .free-card textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 15px 17px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.free-body .skena-markdown, .free-card textarea {
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.65;
+}
+.free-card textarea {
+  border-radius: inherit;
+  resize: none;
+  border: none;
+  background: var(--surface);
+  outline: none;
+}
+.free-body .skena-markdown :is(h1,h2,h3,h4) {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: 1.18em;
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+.free-body .skena-markdown :is(ul,ol,p) { margin: 0 0 6px; }
+.free-body .skena-markdown :is(ul,ol) { padding-left: 1.4em; }
+.free-body .skena-markdown code {
+  color: var(--ink);
+  font-size: 0.88em;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.free-body .skena-markdown li { margin: 0; }
+.free-body > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.free-file, .free-link { display: flex; gap: 8px; align-items: center; }
+.free-file { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.free-link a { color: var(--violet); }
+.free-canvas .free-card .react-flow__handle {
+  background: var(--violet);
+  border-color: var(--surface);
+  width: 10px;
+  height: 10px;
+  transition: opacity 100ms ease;
+}
+/* Keep handles measurable for routing, overriding the research view's hover rule. */
+.free-canvas .free-card .react-flow__handle:not(.connectablestart):not(.connectingto) {
+  opacity: 0 !important;
+}
+.free-canvas .free-card .react-flow__handle:is(.connectablestart, .connectingto) {
+  opacity: 1;
+}
+.free-canvas .react-flow__resize-control.line { border-color: transparent; }
+.free-canvas .react-flow__resize-control.handle {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--violet);
+  border: 1px solid var(--paper);
+}
+.free-canvas .react-flow__resize-control.line::after { background: transparent; }
+.free-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(#ee606c, #f4bf59, #67c39a, #539eef, #af83ff, #ee606c);
+}
+.free-popup.free-colors { flex-direction: row; gap: 5px; padding: 10px; }
+.free-popup.free-colors button {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+.free-colors button:is(:hover, [aria-pressed=true]) { outline: 1px solid var(--muted); }
+.free-canvas .react-flow__edge.selected path.react-flow__edge-path { stroke: var(--violet) !important; }
+.free-selection, .free-popup, .free-nav,
+.free-tools, .canvas-chat-toggle, .free-label, .free-canvas .react-flow__controls {
+  background: var(--surface, var(--vscode-editorWidget-background));
+  color: var(--ink, var(--vscode-foreground));
+  border: 1px solid var(--line, var(--vscode-widget-border, #8884));
+  border-radius: 10px;
+  box-shadow: 0 3px 14px #0002;
+  padding: 4px;
+}
+.free-tools, .free-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  display: flex;
+  gap: 3px;
+}
+.free-label { bottom: 78px; width: 240px; padding: 9px; }
+.canvas-chat-toggle { position: absolute; top: 16px; right: 16px; z-index: 100; }
+.free-tools button, .free-canvas .react-flow__controls-button, .canvas-chat-toggle {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.free-tools button, .free-canvas .react-flow__controls-button {
+  border: none;
+  border-radius: 6px;
+  color: var(--ink);
+  background: transparent;
+}
+.free-tools button:hover, .free-canvas .react-flow__controls-button:hover, .canvas-chat-toggle:hover {
+  background: var(--vscode-toolbar-hoverBackground, #8883);
+}
+#root:has(.canvas-chat-toggle[aria-pressed=true]) .free-tools { display: none; }
+.free-selection, .free-popup, .free-nav {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 13px;
+}
+.free-nav { top: 68px; right: 14px; flex-direction: column; max-height: calc(100% - 94px); overflow: auto; }
+.free-selection { width: max-content; top: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 110px); overflow-x: auto; }
+@media (max-width: 520px) {
+  .free-selection { left: 10px; transform: none; max-width: calc(100% - 78px); }
+  .free-selection > small, .free-selection > button svg { display: none; }
+}
+.free-selection small, .free-popup small { color: var(--muted); padding-inline: 6px; font-size: 12px; white-space: nowrap; }
+.free-selection > button, .free-popup button, .free-nav button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--ink);
+  min-width: 31px;
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  font: inherit;
+}
+.free-canvas button:disabled { opacity: .35; cursor: default; }
+.free-canvas button:not(:disabled):hover { background-color: color-mix(in srgb, var(--ink) 9%, transparent); }
+.free-canvas button[aria-pressed=true] { color: var(--violet); background-color: color-mix(in srgb, var(--violet) 13%, transparent); }
+.free-popup {
+  z-index: 10;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-height: min(380px, 70vh);
+  overflow: auto;
+  flex-direction: column;
+  align-items: stretch;
+  box-shadow: 0 6px 26px #0003;
+  padding: 6px;
+}
+.free-popup button { justify-content: flex-start; padding: 4px 10px; text-align: left; }
+.free-popup button small { margin-left: auto; }
+.free-selection > button { gap: 5px; padding: 4px 7px; white-space: nowrap; }
+.free-selection button[aria-expanded=true] {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 13%, transparent);
+}
+.free-view { top: 68px; left: auto; right: 64px; transform: none; }
+.free-diagrams { display: grid; grid-template-columns: repeat(3, 76px); gap: 3px; }
+.free-diagrams button { flex-direction: column; gap: 5px; padding: 9px 0; font-size: 12px; }
+.free-diagrams svg { width: 24px; height: 24px; }
+.free-layout button:hover { color: var(--violet); }
+.free-layout details { margin-top: 4px; border-top: 1px solid var(--line); }
+.free-layout summary { padding: 8px 9px 4px; cursor: pointer; color: var(--muted); }
+.free-spacing { display: grid; grid-template-columns: 1fr 1fr; padding-top: 4px; }
+.free-spacing button { gap: 6px; }
+.free-menu { transform: none; width: 185px; max-height: min(300px, 90vh); }
+.free-search, .free-help { left: auto; top: 68px; right: 64px; transform: none; width: min(285px, 68vw); padding: 12px; }
+.free-help { gap: 8px; }
+.free-note textarea {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 9px;
+  font: inherit;
+  width: min(300px, 68vw);
+  height: 76px;
+  resize: vertical;
+}
+.free-search input { padding: 8px; border-radius: 5px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); }
+.free-search [role=listbox] { overflow-y: auto; }
+.free-search button[aria-selected=true] { background: color-mix(in srgb, var(--violet) 14%, transparent); }
+.free-search mark { background: transparent; color: var(--violet); font-weight: 600; }
+.free-search button { width: 100%; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.free-body :is(audio,video) { width: 100%; max-height: calc(100% - 32px); }
+.free-canvas .react-flow__selection, .free-canvas .react-flow__nodesselection-rect {
+  background: color-mix(in srgb, var(--violet) 9%, transparent);
+  border: 1px solid var(--violet);
+  border-radius: 6px;
+}
+.free-canvas .react-flow__minimap { background: var(--surface); border: 1px solid var(--line); }
+.free-group textarea { position: absolute; bottom: 100%; height: 42px; min-width: 140px; padding: 5px 10px; z-index: 2; }
+.free-sync {
+  position: absolute; z-index: 6; bottom: 12px; right: 16px; color: var(--muted);
+  background: var(--paper); border-radius: 6px; padding: 2px 7px; font-size: 12px;
+  pointer-events: none;
+}
+.free-sync[data-conflict=true] { color: var(--ink); border: 1px solid var(--card-2); pointer-events: auto; }
+.free-sync button { color: inherit; background: transparent; border: none; text-decoration: underline; cursor: pointer; }
+@media (max-width: 580px) { .free-sync { bottom: 76px; } }

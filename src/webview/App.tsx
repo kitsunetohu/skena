@@ -11,6 +11,8 @@
  */
 
 import React, { useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
+import { isFreeCanvas } from '../shared/freeCanvas';
+import { FreeCanvas } from './canvas/FreeCanvas';
 import { CanvasView } from './canvas/CanvasView';
 import { FloatingChat } from './canvas/FloatingChat';
 import type { NodeAdded, RestoredChat } from './hooks/useFloatingChat';
@@ -86,6 +88,7 @@ function makeEventTarget<T>(): {
 
 export function App(): JSX.Element {
   const { canvas, canvasPath, refPath, version, dispatch } = useCanvasData();
+  const [chatVisible, setChatVisible] = useState(() => document.getElementById('root')?.dataset.chat === 'true');
   const [ready,    setReady]    = useState(false);
   const [mdConfig, setMdConfig] = useState<MarkdownConfig>(DEFAULT_MARKDOWN_CONFIG);
   const styleUrlsRef = useRef<string[]>([]);
@@ -217,6 +220,11 @@ export function App(): JSX.Element {
         case 'searchResults':
           window.dispatchEvent(new CustomEvent('skena:searchResults', { detail: msg }));
           break;
+        case 'freeFiles': {
+          const { x, y, files } = msg;
+          window.dispatchEvent(new CustomEvent('skena:freeFiles', { detail: { x, y, files } }));
+          break;
+        }
         case 'nodesFromDrop':
           window.dispatchEvent(new CustomEvent('skena:nodesFromDrop', { detail: { nodes: msg.nodes, connectTo: msg.connectTo } }));
           break;
@@ -364,6 +372,9 @@ export function App(): JSX.Element {
         case 'runOutput':
           window.dispatchEvent(new CustomEvent('skena:runOutput', { detail: msg }));
           break;
+        case 'canvasSaveFailed':
+          window.dispatchEvent(new CustomEvent('skena:canvasSaveFailed', { detail: msg.seq }));
+          break;
         case 'canvasSaved':
           window.dispatchEvent(new CustomEvent('skena:canvasSaved', { detail: msg }));
           break;
@@ -402,7 +413,7 @@ export function App(): JSX.Element {
   return (
     <MarkdownConfigContext.Provider value={mdConfig}>
       {ready ? (
-        <CanvasView
+        isFreeCanvas(canvas) ? <FreeCanvas canvas={canvas} version={version} send={postMessage} onFocus={setActiveNodeId} /> : <CanvasView
           canvas={canvas}
           canvasVersion={version}
           canvasPath={canvasPath}
@@ -414,6 +425,8 @@ export function App(): JSX.Element {
           Loading canvas...
         </div>
       )}
+      <button className="canvas-chat-toggle" aria-pressed={chatVisible} title={chatVisible ? "隐藏 AI 对话" : "显示 AI 对话"} onClick={() => setChatVisible(v => !v)}><i className="codicon codicon-comment-discussion" /></button>
+      <div hidden={!chatVisible}>
       <FloatingChat
         activeNodeId={activeNodeId}
         model={chatModel?.model}
@@ -430,6 +443,7 @@ export function App(): JSX.Element {
         onToolEvent={toolEventEvt.current.subscribe}
         onUsage={usageEvt.current.subscribe}
       />
+      </div>
     </MarkdownConfigContext.Provider>
   );
 }

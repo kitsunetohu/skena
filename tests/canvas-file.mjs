@@ -1,7 +1,43 @@
 // - run: npx esbuild src/extension/canvasFile.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasFile.mjs && node --test tests/canvas-file.mjs
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { CanvasFile } from './.build/canvasFile.mjs';
+import { CanvasFile, watchCanvas } from './.build/canvasFile.mjs';
+
+test('standalone canvas watches its own folder and handles atomic replacement', async () => {
+  const uri = { fsPath: '/outside/湖畔 [1].canvas' };
+  let change, create, disposed = false, count = 0;
+  const api = {
+    Uri: { joinPath(file, part) {
+      assert.equal(file, uri);
+      assert.equal(part, '..');
+      return '/outside';
+    } },
+    RelativePattern: class { constructor(base, glob) { this.base = base; this.glob = glob; } },
+    workspace: { createFileSystemWatcher(pattern) {
+      assert.ok(pattern instanceof api.RelativePattern);
+      assert.equal(pattern.base, '/outside');
+      assert.equal(pattern.glob, '*');
+      return { onDidChange(fn) { change = fn; }, onDidCreate(fn) { create = fn; }, dispose() { disposed = true; } };
+    } },
+  };
+  const pause = () => new Promise(resolve => setTimeout(resolve, 260));
+  const watch = watchCanvas(api, uri, async () => { count++; });
+  change({ fsPath: '/outside/湖畔 1.canvas' });
+  await pause();
+  assert.equal(count, 0);
+  create(uri);
+  await pause();
+  assert.equal(count, 1);
+  change(uri);
+  change(uri);
+  await pause();
+  assert.equal(count, 2);
+  watch.refresh();
+  watch.dispose();
+  await pause();
+  assert.equal(count, 2);
+  assert.ok(disposed);
+});
 
 const P = '/x/t.canvas';
 const code = (id, extra = {}) => ({ id, type: 'code', code: 'x = 1', x: 0, y: 100, width: 700, height: 300, ...extra });

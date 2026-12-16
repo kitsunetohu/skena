@@ -1,13 +1,13 @@
 {
   "name": "skena",
   "displayName": "Skena",
-  "description": "Visual research canvas for VS Code — renders JSON Canvas files as interactive node graphs with rich content previews, a canvas-aware AI companion (Claude Code, Anthropic, or any OpenAI-compatible backend), and a markdown knowledge vault.",
-  "version": "0.17.128",
+  "description": "在 VS Code 中查看和编辑本地 JSON Canvas，支持连线、分组、批注和跨窗口同步。",
+  "version": "1.1.1",
   "publisher": "DmitryMarienko",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dmarienko/skena.git"
+    "url": "https://github.com/kitsunetohu/skena.git"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -42,8 +42,14 @@
   "extensionKind": [
     "workspace"
   ],
-  "activationEvents": [],
-  "main": "./dist/extension.js",
+  "activationEvents": ["onLanguage:jsoncanvas"],
+  "main": "./dist/activation.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "受限模式只编辑当前 JSON Canvas，不执行代码、加载引用文件、访问 AI 或启动 MCP。"
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -76,42 +82,52 @@
     "commands": [
       {
         "command": "skena.openCanvas",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Open Canvas"
       },
       {
         "command": "skena.addNode",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Node from Vault"
       },
       {
         "command": "skena.quickSearch",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Quick Search Vault"
       },
       {
         "command": "skena.addTextNodeDown",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Below"
       },
       {
         "command": "skena.addTextNodeUp",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Above"
       },
       {
         "command": "skena.addTextNodeLeft",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Left"
       },
       {
         "command": "skena.addTextNodeRight",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Text Node Right"
       },
       {
         "command": "skena.addKernel",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Add Kernel"
       },
       {
         "command": "skena.newSection",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: New Section"
       },
       {
         "command": "skena.exportHtml",
+        "enablement": "isWorkspaceTrusted",
         "title": "Skena: Export canvas to HTML"
       }
     ],
@@ -120,43 +136,43 @@
         "command": "skena.addNode",
         "key": "ctrl+n",
         "mac": "cmd+n",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeDown",
         "key": "ctrl+shift+j",
         "mac": "cmd+shift+j",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeDown",
         "key": "ctrl+shift+down",
         "mac": "cmd+shift+down",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeUp",
         "key": "ctrl+shift+k",
         "mac": "cmd+shift+k",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeUp",
         "key": "ctrl+shift+up",
         "mac": "cmd+shift+up",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeLeft",
         "key": "ctrl+shift+left",
         "mac": "cmd+shift+left",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       },
       {
         "command": "skena.addTextNodeRight",
         "key": "ctrl+shift+right",
         "mac": "cmd+shift+right",
-        "when": "activeCustomEditorId == skena.canvasEditor"
+        "when": "activeCustomEditorId == skena.canvasEditor && isWorkspaceTrusted"
       }
     ],
     "configuration": {
@@ -245,6 +261,11 @@
           "default": "claude-sonnet-4-5",
           "markdownDescription": "Model used by the floating AI companion. Applies to all providers.\n- **anthropic**: full id, e.g. `claude-opus-4-5`, `claude-sonnet-4-5`.\n- **harness**: full id or a CLI alias like `opus`, `sonnet`, `haiku`.",
           "scope": "window"
+        },
+        "skena.ai.showChat": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the AI console by default. Reopen the editor after changing this setting."
         },
         "skena.ai.provider": {
           "type": "string",
@@ -419,10 +440,12 @@
     }
   },
   "scripts": {
+    "release": "node scripts/release.mjs",
     "dev": "node esbuild.config.mjs --watch",
     "build": "node esbuild.config.mjs",
     "package": "node esbuild.config.mjs --production && vsce package",
     "lint": "eslint src --ext ts,tsx",
+    "test:canvas": "esbuild src/extension/canvasFile.ts --bundle --platform=node --format=esm --outfile=tests/.build/canvasFile.mjs && esbuild src/shared/freeMerge.ts --bundle --format=esm --outfile=tests/.build/freeMerge.mjs && esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && esbuild src/extension/freeFilePath.ts --bundle --format=esm --platform=node --outfile=tests/.build/freeFilePath.mjs && node --test tests/canvas-file.mjs tests/free-merge.mjs tests/free-canvas.mjs tests/free-file-path.mjs tests/obsidian-fixtures.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

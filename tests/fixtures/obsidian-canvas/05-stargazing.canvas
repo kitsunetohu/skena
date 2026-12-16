@@ -1,0 +1,142 @@
+{
+  "nodes": [
+    {
+      "id": "ac00000000000001",
+      "type": "text",
+      "x": 0,
+      "y": 178,
+      "width": 258,
+      "height": 157,
+      "color": "6",
+      "text": "# 周末观星计划\n\n**追一场流星雨**\n\n周六傍晚出发，日出前返程。"
+    },
+    {
+      "id": "ac00000000000002",
+      "type": "text",
+      "x": 370,
+      "y": 0,
+      "width": 280,
+      "height": 132,
+      "color": "5",
+      "text": "## 01　选择地点\n\n远离城市灯光，寻找视野开阔、夜间开放的观景台。"
+    },
+    {
+      "id": "ac00000000000003",
+      "type": "text",
+      "x": 370,
+      "y": 206,
+      "width": 280,
+      "height": 132,
+      "color": "4",
+      "text": "## 02　准备装备\n\n**观测**　星图、双筒望远镜\n\n**保暖**　抓绒衣、防潮垫"
+    },
+    {
+      "id": "ac00000000000004",
+      "type": "text",
+      "x": 370,
+      "y": 410,
+      "width": 280,
+      "height": 132,
+      "color": "2",
+      "text": "## 03　记录星空\n\n固定相机，先拍几张测试曝光。留出地景，标记拍摄方向。"
+    },
+    {
+      "id": "ac00000000000005",
+      "type": "text",
+      "x": 776,
+      "y": 0,
+      "width": 270,
+      "height": 132,
+      "color": "3",
+      "text": "## 💬 @agent [ ]\n\n如果当晚云层太厚，有哪些适合室内的备选活动？"
+    },
+    {
+      "id": "ac00000000000006",
+      "type": "text",
+      "x": 776,
+      "y": 206,
+      "width": 270,
+      "height": 132,
+      "color": "4",
+      "text": "## 出发前检查\n\n充好电，下载离线星图。\n\n带走所有垃圾，保持场地整洁。"
+    },
+    {
+      "id": "ac00000000000007",
+      "type": "text",
+      "x": 776,
+      "y": 410,
+      "width": 270,
+      "height": 132,
+      "color": "6",
+      "text": "## 制作星空相册\n\n选出三张照片，配上星座名称和当晚的观测手记。"
+    }
+  ],
+  "edges": [
+    {
+      "id": "ac00000000000080",
+      "fromNode": "ac00000000000001",
+      "toNode": "ac00000000000002",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "选址",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "ac00000000000081",
+      "fromNode": "ac00000000000001",
+      "toNode": "ac00000000000003",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "4",
+      "label": "清单",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "ac00000000000082",
+      "fromNode": "ac00000000000001",
+      "toNode": "ac00000000000004",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "2",
+      "label": "拍摄",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "ac00000000000083",
+      "fromNode": "ac00000000000002",
+      "toNode": "ac00000000000005",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "3",
+      "label": "批注",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "ac00000000000084",
+      "fromNode": "ac00000000000003",
+      "toNode": "ac00000000000006",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "4",
+      "label": "复核",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "ac00000000000085",
+      "fromNode": "ac00000000000004",
+      "toNode": "ac00000000000007",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "6",
+      "label": "整理",
+      "fromEnd": "none",
+      "toEnd": "arrow"
+    }
+  ]
+}

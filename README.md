@@ -1,24 +1,25 @@
 # Skena · 自由画布
 
-在 VS Code、ChatGPT 和 Cindy 中打开同一份本地 `.canvas`。用卡片整理想法，拉一条线连接相关内容，再把需要补充的地方留给 AI。
+在 VS Code、CodeBuddy、ChatGPT 和 Cindy 中打开同一份本地 `.canvas`。用卡片整理想法，拉一条线连接相关内容，再把需要补充的地方留给 AI。
 
-[下载观星示例](https://github.com/kitsunetohu/skena/blob/codex/obsidian-canvas/tests/fixtures/obsidian-canvas/05-stargazing.canvas) · [安装桌面插件](https://github.com/kitsunetohu/skena/blob/codex/obsidian-canvas/desktop/README.md) · [从源码构建](#从源码构建)
+[下载观星示例](tests/fixtures/obsidian-canvas/05-stargazing.canvas) · [安装桌面插件](desktop/README.md) · [从源码构建](#从源码构建)
 
 ![深色画布。周末观星计划分为选址、装备和拍摄三条路线，每一条都连接具体任务。](docs/pics/stargazing.png)
-
-> 自由画布的源码和安装脚本在 [codex/obsidian-canvas 分支](https://github.com/kitsunetohu/skena/tree/codex/obsidian-canvas)。本页展示该分支的功能，主分支保留上游代码。
 
 ## 第一次打开
 
 | 使用环境 | 打开方式 |
 | --- | --- |
 | VS Code | 在扩展面板选择「从 VSIX 安装」，安装后用 VS Code 打开示例。若之前指定过文本编辑器，右键标签选择「重新打开编辑器方式」→ Skena Canvas。 |
+| CodeBuddy CN 桌面版 | 和 VS Code 共用一个 VSIX。打开扩展面板，选择「从 VSIX 安装」，然后打开本地 `.canvas`。查看、编辑和批注无需批准 MCP 服务。 |
 | ChatGPT 桌面端 | 将安装包解压到固定目录，运行 `node install.mjs`。在本地对话里说「用 Skena 在右侧浏览器打开观星画布」，并给出文件路径。 |
 | Cindy | 在支持 v3 插件、Node 进程和 MCP Apps 的客户端导入 `.cindy` 包，调用 `open_canvas`。当前通过了模拟宿主测试，实际兼容性取决于客户端版本。 |
 
 **让各端指向同一个本地文件。** 上传到对话的副本不会跟着原件更新。桌面端支持不超过 512 KiB 的标准画布。直接点击文件链接能否显示画布取决于宿主是否支持文件面板，看到 JSON 时可用右侧浏览器打开。
 
 在 VS Code 受限模式下，可以直接编辑标准画布，无需信任文件夹。此时只操作当前文档，文件和媒体只显示引用路径，不启动代码执行、AI、MCP 或索引。按 Ctrl+S 保存，也可使用 VS Code 的自动保存。
+
+在 Windows x64 的 CodeBuddy CN 本地窗口实测过打开画布、编辑文字、添加批注和保存后重开。受限模式可直接渲染。SSH 远程窗口尚未验证。可信工作区启动扩展时会自动部署 `.vscode/skena-mcp.js` 并更新 `.mcp.json`，CodeBuddy 可能提示审批。
 
 ## 把问题留在卡片旁边
 
@@ -35,7 +36,7 @@
 | 角落提示 | 含义和操作 |
 | --- | --- |
 | 已保存 | 本次写入已完成，可以切换窗口。受限模式下若显示「待保存」，请按 Ctrl+S。 |
-| 其他应用已更新 | 编辑器已收到新版画布。桌面端空闲时每隔几秒检查一次。 |
+| 其他应用已更新 | 编辑器已收到新版画布。VS Code 和 CodeBuddy 在可信模式下监听画布所在目录，即使文件在工作区外，切回画布时也会再检查一次。桌面插件空闲时每隔几秒检查一次。 |
 | 存在冲突 | 两边改了同一张卡片或同一条线，且结果不同。暂停写入并保留屏幕上的草稿。先复制要保留的改动，再点「重新加载」并确认，最后补回草稿。 |
 
 双方改成相同内容会直接接受。删除与修改碰撞、新连线失去端点、画布扩展数据不兼容时也会暂停。合并以已提交的版本为准。VS Code 受限模式由文档系统处理磁盘冲突，未保存的文档不会同步给其他应用。直接调用工具提交过期版本时，需先重新读取文件。第三方编辑器不一定遵守同一把文件锁。
@@ -57,7 +58,6 @@
 推荐 Node.js 24、npm 和 Windows x64。首次安装依赖后，每次发布只需运行 `npm run release`。界面测试默认使用 Edge，也可以通过 `BROWSER_CHANNEL` 指定已安装的兼容浏览器。
 
 ```sh
-git switch codex/obsidian-canvas
 npm ci
 npm --prefix desktop ci
 npm run release
@@ -67,11 +67,11 @@ npm run release
 
 | 安装包 | 用途 |
 | --- | --- |
-| `skena-<版本号>-<平台>.vsix` | VS Code，包含构建平台的原生依赖 |
+| `skena-<版本号>-<平台>.vsix` | VS Code 和 CodeBuddy CN 共用，包含构建平台的原生依赖 |
 | `skena-chatgpt-<版本号>.zip` | ChatGPT 本地插件和浏览器入口 |
 | `skena-canvas-<版本号>.cindy` | Cindy 插件 |
 
-三端共用 [画布组件](https://github.com/kitsunetohu/skena/blob/codex/obsidian-canvas/src/webview/canvas/FreeCanvas.tsx) 和 [合并规则](https://github.com/kitsunetohu/skena/blob/codex/obsidian-canvas/src/shared/freeMerge.ts)。[桌面适配说明](https://github.com/kitsunetohu/skena/blob/codex/obsidian-canvas/desktop/README.md) 包含本地服务的权限、安装和卸载步骤。
+三端共用 [画布组件](src/webview/canvas/FreeCanvas.tsx) 和 [合并规则](src/shared/freeMerge.ts)。[桌面适配说明](desktop/README.md) 包含本地服务的权限、安装和卸载步骤。
 
 ## 兼容性与来源
 

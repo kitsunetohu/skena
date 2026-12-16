@@ -1,0 +1,91 @@
+{
+  "nodes": [
+    {
+      "id": "0000000000000001",
+      "type": "file",
+      "x": -580,
+      "y": -340,
+      "width": 410,
+      "height": 250,
+      "color": "5",
+      "file": "note.md",
+      "subpath": "#湖畔小记"
+    },
+    {
+      "id": "0000000000000002",
+      "type": "file",
+      "x": 110,
+      "y": -340,
+      "width": 410,
+      "height": 250,
+      "color": "4",
+      "file": "journey.svg"
+    },
+    {
+      "id": "0000000000000003",
+      "type": "text",
+      "x": -580,
+      "y": 85,
+      "width": 410,
+      "height": 250,
+      "color": "1",
+      "text": "## 出发清单\n- [x] 下载地图\n- [ ] 装好水壶\n\n> 沿湖走到风车旁，再转向码头。\n\n路线名：`lake_walk`"
+    },
+    {
+      "id": "0000000000000004",
+      "type": "link",
+      "x": 110,
+      "y": 85,
+      "width": 410,
+      "height": 250,
+      "color": "3",
+      "url": "https://jsoncanvas.org/spec/1.0/"
+    }
+  ],
+  "edges": [
+    {
+      "id": "0000000000001000",
+      "fromNode": "0000000000000001",
+      "toNode": "0000000000000002",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "arrow",
+      "toEnd": "arrow",
+      "label": "地图和游记互相参照",
+      "color": "5"
+    },
+    {
+      "id": "0000000000001001",
+      "fromNode": "0000000000000001",
+      "toNode": "0000000000000003",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "fromEnd": "arrow",
+      "toEnd": "none",
+      "label": "查看游记",
+      "color": "1"
+    },
+    {
+      "id": "0000000000001002",
+      "fromNode": "0000000000000003",
+      "toNode": "0000000000000004",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "none",
+      "label": "格式说明",
+      "color": "3"
+    },
+    {
+      "id": "0000000000001003",
+      "fromNode": "0000000000000002",
+      "toNode": "0000000000000004",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "归档",
+      "color": "4"
+    }
+  ]
+}
