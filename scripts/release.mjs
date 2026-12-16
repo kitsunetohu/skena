@@ -19,7 +19,7 @@ run(process.env.npm_execpath, '--prefix', 'desktop', 'run', 'build');
 run('tests/desktop.mjs');
 const vsix = 'dist/skena-' + target + '.vsix';
 run('node_modules/@vscode/vsce/vsce', 'package', '--target', target, '--out', vsix,
-  '--githubBranch', 'codex/obsidian-canvas');
+  '--githubBranch', 'main');
 const packages = [
   [vsix, 'extension/package.json', 'skena-' + version + '-' + target + '.vsix'],
   ['dist/desktop/skena-chatgpt.zip', 'plugins/skena-canvas/.codex-plugin/plugin.json', 'skena-chatgpt-' + version + '.zip'],

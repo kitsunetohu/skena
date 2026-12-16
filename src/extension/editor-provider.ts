@@ -18,7 +18,7 @@ import * as fs from 'fs/promises';
 import { randomUUID } from 'crypto';
 import { readCanvas, writeCanvasJson, createCanvasJson } from './canvas-io';
 import { existsSync, readFileSync } from 'fs';
-import { CanvasFile, type Committed } from './canvasFile';
+import { CanvasFile, watchCanvas, type Committed } from './canvasFile';
 import { uniqueLabels, labelsOf } from '../shared/canvasMerge';
 import { withCanvasLock, CanvasLockTimeout } from './canvasLock';
 import { FileResolver } from './file-resolver';
@@ -883,10 +883,6 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
       }
     });
 
-    // - watch for external changes to the .canvas file itself (Obsidian, git pull, MCP). Our own writes
-    //   are told apart by content: the file holding the text the host last wrote is no change.
-    const canvasWatcher = vscode.workspace.createFileSystemWatcher(document.uri.fsPath);
-
     // - reload the webview from disk after an external write.
     // - SOFT reload: send canvasLoaded WITHOUT canvasChanged — the latter sets
     // - ready=false which unmounts CanvasView ("Loading canvas…" flash). CanvasView
@@ -907,16 +903,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
       } catch { /* ignore parse errors during in-progress external edits */ }
     };
 
-    // - debounce: an AI add-note is two writes (canvas_add_node + canvas_add_edge);
-    // - coalesce rapid external writes into a single reload to avoid double redraw
-    let reloadTimer: ReturnType<typeof setTimeout> | null = null;
-    const onCanvasFileEvent = () => {
-      if (reloadTimer) clearTimeout(reloadTimer);
-      reloadTimer = setTimeout(() => { reloadTimer = null; void reloadFromDisk(); }, 200);
-    };
-    canvasWatcher.onDidChange(onCanvasFileEvent);
-    // - another writer that writes atomically (renames a temp file onto the canvas) shows as a create
-    canvasWatcher.onDidCreate(onCanvasFileEvent);
+    const canvasWatcher = watchCanvas(vscode, document.uri, reloadFromDisk);
 
     // - helper: convert an absolute fsPath to the URI the canvas node uses.
     // - MUST return the same form the node's `file` field was stored with:
@@ -974,6 +961,8 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
     panel.onDidChangeViewState(({ webviewPanel }) => {
       if (webviewPanel.active) {
         SkenaEditorProvider.activePanel = webviewPanel;
+        // Recheck when returning to a tab after suspended or missed watcher events.
+        canvasWatcher.refresh();
         // - authoritative "navigated back to this canvas" signal → let the webview
         // - restore chat focus if it had it when the user left (window focus is noisy)
         send({ type: 'panelActivated' });

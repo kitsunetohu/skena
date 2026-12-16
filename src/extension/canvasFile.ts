@@ -13,10 +13,30 @@
  * but the current one is refused: the webview is sent the current canvas instead, merges its own
  * changes into it and saves again.
  */
+import * as path from 'node:path';
+import type * as vscode from 'vscode';
 import type { CanvasData } from '../shared/types';
 import { merge3 } from '../shared/canvasMerge';
 import { parseCanvas } from './canvas-io';
 import { lockWasLost } from './canvasLock';
+
+// A string glob only sees workspace files. Watch the containing directory even
+// for standalone canvases. Compare literal names so [brackets] are not glob tokens.
+export function watchCanvas(api: typeof vscode, uri: vscode.Uri, reload: () => Promise<void>) {
+  const parent = api.Uri.joinPath(uri, '..');
+  const watcher = api.workspace.createFileSystemWatcher(new api.RelativePattern(parent, '*'));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function refresh() {
+    clearTimeout(timer);
+    timer = setTimeout(() => { void reload(); }, 200);
+  }
+  function changed(file: vscode.Uri) {
+    if (path.relative(uri.fsPath, file.fsPath) === '') refresh();
+  }
+  watcher.onDidChange(changed);
+  watcher.onDidCreate(changed); // atomic replacement
+  return { refresh, dispose() { watcher.dispose(); clearTimeout(timer); } };
+}
 
 export interface CanvasFileIO {
   /** - the file's text, or null when it cannot be read */
