@@ -220,6 +220,11 @@ export function App(): JSX.Element {
         case 'searchResults':
           window.dispatchEvent(new CustomEvent('skena:searchResults', { detail: msg }));
           break;
+        case 'freeFiles': {
+          const { x, y, files } = msg;
+          window.dispatchEvent(new CustomEvent('skena:freeFiles', { detail: { x, y, files } }));
+          break;
+        }
         case 'nodesFromDrop':
           window.dispatchEvent(new CustomEvent('skena:nodesFromDrop', { detail: { nodes: msg.nodes, connectTo: msg.connectTo } }));
           break;

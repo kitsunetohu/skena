@@ -55,6 +55,7 @@ export interface FileNode extends CanvasNodeBase {
   type: 'file';
   /** vault://vaultName/path or relative project path */
   file: string;
+  subpath?: string;
   /** - an .html file's page: the localStorage it kept, key → string (frameState.ts) */
   state?: Record<string, string>;
 }
@@ -539,6 +540,7 @@ export type HostToWebview =
   | { type: 'canvasSaveFailed'; seq: number }
   | MsgCanvasSaved
   | MsgExportThemeRequest
+  | { type: 'freeFiles'; x: number; y: number; files: string[] }
   | MsgNodesFromDrop
   | MsgFileContent
   | MsgFileError
@@ -907,6 +909,8 @@ export type WebviewToHost =
   | MsgChatMessage
   | MsgRefreshVault
   | MsgWebviewReady
+  | { type: 'freePickFiles'; x: number; y: number; media: boolean }
+  | { type: 'freeDropFiles'; x: number; y: number; uris: string[] }
   | MsgDropFiles
   | MsgAddNodeRequest
   | MsgMoveToSubCanvas

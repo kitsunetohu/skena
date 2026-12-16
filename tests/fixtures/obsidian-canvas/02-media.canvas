@@ -1,0 +1,91 @@
+{
+  "nodes": [
+    {
+      "id": "0000000000000001",
+      "type": "file",
+      "x": -580,
+      "y": -340,
+      "width": 410,
+      "height": 250,
+      "color": "5",
+      "file": "note.md",
+      "subpath": "#玩家记录"
+    },
+    {
+      "id": "0000000000000002",
+      "type": "file",
+      "x": 110,
+      "y": -340,
+      "width": 410,
+      "height": 250,
+      "color": "4",
+      "file": "journey.svg"
+    },
+    {
+      "id": "0000000000000003",
+      "type": "text",
+      "x": -580,
+      "y": 85,
+      "width": 410,
+      "height": 250,
+      "color": "1",
+      "text": "## 对照清单\n- [x] 标记卡点\n- [ ] 补录二次尝试\n\n> 先观察行为，再追问原因。\n\n事件名：`first_target`"
+    },
+    {
+      "id": "0000000000000004",
+      "type": "link",
+      "x": 110,
+      "y": 85,
+      "width": 410,
+      "height": 250,
+      "color": "3",
+      "url": "https://jsoncanvas.org/spec/1.0/"
+    }
+  ],
+  "edges": [
+    {
+      "id": "0000000000001000",
+      "fromNode": "0000000000000001",
+      "toNode": "0000000000000002",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "arrow",
+      "toEnd": "arrow",
+      "label": "访谈与路径相互印证",
+      "color": "5"
+    },
+    {
+      "id": "0000000000001001",
+      "fromNode": "0000000000000001",
+      "toNode": "0000000000000003",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "fromEnd": "arrow",
+      "toEnd": "none",
+      "label": "追问来源",
+      "color": "1"
+    },
+    {
+      "id": "0000000000001002",
+      "fromNode": "0000000000000003",
+      "toNode": "0000000000000004",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "none",
+      "label": "格式说明",
+      "color": "3"
+    },
+    {
+      "id": "0000000000001003",
+      "fromNode": "0000000000000002",
+      "toNode": "0000000000000004",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "归档",
+      "color": "4"
+    }
+  ]
+}

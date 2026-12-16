@@ -105,7 +105,7 @@
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .free-body .skena-markdown li { margin: 0; }
-.free-body > img { width: 100%; height: 100%; object-fit: contain; }
+.free-body > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .free-file, .free-link { display: flex; gap: 8px; align-items: center; }
 .free-file { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 .free-link a { color: var(--violet); }
@@ -120,17 +120,10 @@
 }
 .free-canvas .react-flow__resize-control.line::after { background: transparent; }
 .free-colors {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
-  padding: 6px;
-  gap: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 2px 8px #0002;
+  gap: 4px;
+  padding: 0 8px;
+  border-inline: 1px solid var(--line);
 }
 .free-colors button {
   width: 19px;
@@ -141,6 +134,7 @@
 }
 .free-colors button:is(:hover, [aria-pressed=true]) { outline: 1px solid var(--muted); }
 .free-canvas .react-flow__edge.selected path.react-flow__edge-path { stroke: var(--violet) !important; }
+.free-selection, .free-popup, .free-nav,
 .free-tools, .canvas-chat-toggle, .free-label, .free-canvas .react-flow__controls {
   background: var(--surface, var(--vscode-editorWidget-background));
   color: var(--ink, var(--vscode-foreground));
@@ -176,3 +170,59 @@
   background: var(--vscode-toolbar-hoverBackground, #8883);
 }
 #root:has(.canvas-chat-toggle[aria-pressed=true]) .free-tools { display: none; }
+.free-selection, .free-popup, .free-nav {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 13px;
+}
+.free-nav { top: 68px; right: 14px; flex-direction: column; max-height: calc(100% - 94px); overflow: auto; }
+.free-selection { top: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 110px); flex-wrap: wrap; justify-content: center; }
+.free-selection small, .free-popup small { color: var(--muted); padding-inline: 6px; font-size: 12px; white-space: nowrap; }
+.free-selection > button, .free-popup button, .free-nav button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--ink);
+  min-width: 31px;
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  font: inherit;
+}
+.free-canvas button:disabled { opacity: .35; cursor: default; }
+.free-canvas button:not(:disabled):hover { background-color: color-mix(in srgb, var(--ink) 9%, transparent); }
+.free-canvas button[aria-pressed=true] { color: var(--violet); background-color: color-mix(in srgb, var(--violet) 13%, transparent); }
+.free-popup {
+  z-index: 10;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-height: min(380px, 70vh);
+  overflow: auto;
+  flex-direction: column;
+  align-items: stretch;
+  box-shadow: 0 6px 26px #0003;
+  padding: 6px;
+}
+.free-popup button { justify-content: flex-start; padding: 4px 10px; text-align: left; }
+.free-popup button small { margin-left: auto; }
+.free-layout { display: grid; grid-template-columns: repeat(3, max-content); }
+.free-menu { transform: none; width: 185px; max-height: min(300px, 90vh); }
+.free-search, .free-help { left: auto; top: 68px; right: 64px; transform: none; width: min(285px, 68vw); padding: 12px; }
+.free-help { gap: 8px; }
+.free-search input { padding: 8px; border-radius: 5px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); }
+.free-search button { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.free-body :is(audio,video) { width: 100%; max-height: calc(100% - 32px); }
+.free-canvas .react-flow__selection, .free-canvas .react-flow__nodesselection-rect {
+  background: color-mix(in srgb, var(--violet) 9%, transparent);
+  border: 1px solid var(--violet);
+  border-radius: 6px;
+}
+.free-canvas .react-flow__minimap { background: var(--surface); border: 1px solid var(--line); }
+.free-group textarea { position: absolute; bottom: 100%; height: 42px; min-width: 140px; padding: 5px 10px; z-index: 2; }

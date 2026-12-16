@@ -428,7 +428,7 @@
     "build": "node esbuild.config.mjs",
     "package": "node esbuild.config.mjs --production && vsce package",
     "lint": "eslint src --ext ts,tsx",
-    "test:canvas": "esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && node --test tests/free-canvas.mjs",
+    "test:canvas": "esbuild src/shared/freeCanvas.ts --bundle --format=esm --outfile=tests/.build/freeCanvas.mjs && esbuild src/extension/canvas-io.ts --bundle --format=esm --platform=node --outfile=tests/.build/canvasIo.mjs && esbuild src/extension/freeFilePath.ts --bundle --format=esm --platform=node --outfile=tests/.build/freeFilePath.mjs && node --test tests/free-canvas.mjs tests/free-file-path.mjs tests/obsidian-fixtures.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

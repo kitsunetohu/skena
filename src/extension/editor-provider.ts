@@ -44,6 +44,8 @@ import { formatAttachments } from '../shared/chatAttachments';
 import { attachmentBlocks } from './chat-attachments';
 import { EFFORT_LEVELS, shownEffort } from '../shared/aiEffort';
 import { migrateChatUI, type ChatUIState } from '../shared/chatUIState';
+import { freeFilePath } from './freeFilePath';
+import { AUDIO_TYPES, VIDEO_TYPES } from '../shared/media';
 import { buildDroppedNode } from './dropNodes';
 import type { CollectedOutput } from './jupyter/protocol';
 import { renderOutput, hasVisibleOutput } from './jupyter/output';
@@ -653,6 +655,41 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
           }
           break;
         }
+        case 'freePickFiles':
+        case 'freeDropFiles': {
+          if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) break;
+          if (!vscode.workspace.isTrusted || document.uri.scheme !== 'file') {
+            void vscode.window.showWarningMessage('请在受信任的本地工作区中添加画布文件。');
+            break;
+          }
+          let uris: vscode.Uri[] = [];
+          if (msg.type === 'freePickFiles') {
+            const media = ['png', 'jpg', 'jpeg', 'gif', 'svg',
+              ...Object.keys({ ...AUDIO_TYPES, ...VIDEO_TYPES }).map(ext => ext.slice(1))];
+            uris = await vscode.window.showOpenDialog({
+              defaultUri: vscode.Uri.file(vaultRoot ?? canvasDir),
+              canSelectMany: true, canSelectFiles: true, canSelectFolders: false,
+              openLabel: '添加到画布',
+              filters: msg.media ? { '图片、音频和视频': media } : undefined,
+            }) ?? [];
+          } else if (Array.isArray(msg.uris)) {
+            for (const raw of msg.uris) {
+              if (typeof raw !== 'string' || !raw.startsWith('file:')) continue;
+              try { uris.push(vscode.Uri.parse(raw, true)); } catch { /* malformed URI */ }
+            }
+          }
+          const files = new Set<string>();
+          let skipped = false;
+          for (const uri of uris) {
+            const ref = uri.scheme === 'file' && !uri.authority && !uri.query && !uri.fragment
+              && await freeFilePath(uri.fsPath, canvasDir, workspace, vaultRoot);
+            if (ref) files.add(ref);
+            else skipped = true;
+          }
+          if (files.size) send({ type: 'freeFiles', x: msg.x, y: msg.y, files: [...files] });
+          if (skipped) void vscode.window.showWarningMessage('已跳过无法读取或位于当前笔记库、工作区范围外的文件。');
+          break;
+        }
         case 'dropFiles':            this.handleDropFiles(msg.uris, msg.position, canvasDir, resolver, send, msg.connectTo); break;
         case 'renderMarkdown': {
           try {
@@ -1152,7 +1189,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
       // - a delta is applied to the host's canvas, which is the version it was made from (save checked it)
       const sent = msg.delta ? applySaveDelta(document.canvas, msg.delta) : msg.canvas ?? null;
       if (!sent) return null;
-      if (isFreeCanvas(document.canvas) && isFreeCanvas(sent)) return { ...document.canvas, nodes: sent.nodes, edges: sent.edges };
+      if (isFreeCanvas(document.canvas) && isFreeCanvas(sent)) return { ...document.canvas, ...sent, metadata: document.canvas.metadata };
       // - the webview snapshot is nodes/edges only; it does NOT own canvas metadata (aiModel is
       // - set host-side via pickModel). Keep the host's metadata authoritative, else this
       // - auto-save clobbers metadata.aiModel back to null and the per-canvas model is lost on reopen.

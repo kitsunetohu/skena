@@ -1,0 +1,183 @@
+{
+  "nodes": [
+    {
+      "id": "0000000000000001",
+      "type": "group",
+      "x": -840,
+      "y": -360,
+      "width": 980,
+      "height": 660,
+      "color": "5",
+      "label": "体验诊断"
+    },
+    {
+      "id": "0000000000000002",
+      "type": "group",
+      "x": -800,
+      "y": -280,
+      "width": 370,
+      "height": 540,
+      "color": "6",
+      "label": "访谈线索"
+    },
+    {
+      "id": "0000000000000003",
+      "type": "group",
+      "x": -270,
+      "y": -280,
+      "width": 370,
+      "height": 540,
+      "color": "2",
+      "label": "行为证据"
+    },
+    {
+      "id": "0000000000000004",
+      "type": "group",
+      "x": 440,
+      "y": -280,
+      "width": 370,
+      "height": 540,
+      "color": "4",
+      "label": "改版方案"
+    },
+    {
+      "id": "0000000000000005",
+      "type": "text",
+      "x": -760,
+      "y": -240,
+      "width": 290,
+      "height": 168,
+      "color": "6",
+      "text": "## 找不到入口\n“我以为那是装饰。”\n\n**现象** · 在大厅来回点击"
+    },
+    {
+      "id": "0000000000000006",
+      "type": "text",
+      "x": -760,
+      "y": 52,
+      "width": 290,
+      "height": 168,
+      "color": "6",
+      "text": "## 不知道去哪\n“任务写着探索，但路在哪？”\n\n**现象** · 多次打开地图"
+    },
+    {
+      "id": "0000000000000007",
+      "type": "text",
+      "x": -230,
+      "y": -240,
+      "width": 290,
+      "height": 168,
+      "color": "2",
+      "text": "## 首次点击偏离\n- 先点活动海报\n- 再点头像与背包"
+    },
+    {
+      "id": "0000000000000008",
+      "type": "text",
+      "x": -230,
+      "y": 52,
+      "width": 290,
+      "height": 168,
+      "color": "2",
+      "text": "## 导航中断\n- 路口没有方向提示\n- 进入菜单后目标消失"
+    },
+    {
+      "id": "0000000000000009",
+      "type": "text",
+      "x": 480,
+      "y": -240,
+      "width": 290,
+      "height": 168,
+      "color": "4",
+      "text": "## 入口更醒目\n将「开始」放到拇指热区。\n\n观察 **首次点击命中率**。"
+    },
+    {
+      "id": "000000000000000a",
+      "type": "text",
+      "x": 480,
+      "y": 52,
+      "width": 290,
+      "height": 168,
+      "color": "#59AB91",
+      "text": "## 路口加标记\n仅在岔路口显示方向。\n\n观察 **首个目标达成率**。"
+    }
+  ],
+  "edges": [
+    {
+      "id": "0000000000001000",
+      "fromNode": "0000000000000005",
+      "toNode": "0000000000000007",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "回看录像",
+      "color": "6"
+    },
+    {
+      "id": "0000000000001001",
+      "fromNode": "0000000000000006",
+      "toNode": "0000000000000008",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "定位断点",
+      "color": "6"
+    },
+    {
+      "id": "0000000000001002",
+      "fromNode": "0000000000000007",
+      "toNode": "0000000000000009",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "缩短首次操作路径",
+      "color": "2"
+    },
+    {
+      "id": "0000000000001003",
+      "fromNode": "0000000000000008",
+      "toNode": "000000000000000a",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "补齐方向提示",
+      "color": "2"
+    },
+    {
+      "id": "0000000000001004",
+      "fromNode": "0000000000000003",
+      "toNode": "0000000000000004",
+      "fromSide": "right",
+      "toSide": "left",
+      "fromEnd": "none",
+      "toEnd": "arrow",
+      "label": "证据复核后进入下一轮原型验证",
+      "color": "#69ACCA"
+    },
+    {
+      "id": "0000000000001005",
+      "fromNode": "0000000000000005",
+      "toNode": "0000000000000006",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "fromEnd": "arrow",
+      "toEnd": "arrow",
+      "label": "共同出现",
+      "color": "6"
+    },
+    {
+      "id": "0000000000001006",
+      "fromNode": "0000000000000009",
+      "toNode": "000000000000000a",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "fromEnd": "none",
+      "toEnd": "none",
+      "label": "组合测试",
+      "color": "4"
+    }
+  ]
+}

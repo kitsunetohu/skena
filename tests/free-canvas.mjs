@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseCanvas } from './.build/canvasIo.mjs';
-import { isFreeCanvas, moveCards, cardColor } from './.build/freeCanvas.mjs';
+import { noteExcerpt, isFreeCanvas, moveCards, cardColor, groupSelection, ungroupSelection, expandSelection, duplicateSelection, alignSelection } from './.build/freeCanvas.mjs';
 
 const board = {
   custom: { plugin: 'retained' },
@@ -50,4 +50,84 @@ test('native presets and hex colours are mapped without arbitrary CSS', () => {
   assert.equal(cardColor('6'), 'var(--card-6)');
   assert.equal(cardColor('#fEac03'), '#fEac03');
   assert.equal(cardColor('invalid'), undefined);
+});
+
+test('nested grouping preserves geometry, z-order and memberships on ungroup', () => {
+  const c = read();
+  const nested = groupSelection(c, ['n', 'f'], 'inner', '内组');
+  assert.deepEqual(nested.nodes.map(n => n.id), ['g', 'inner', 'n', 'f', 'l']);
+  assert.deepEqual(expandSelection(nested, ['g', 'n', 'missing']), ['g', 'inner', 'n', 'f']);
+  assert.deepEqual(ungroupSelection(nested, ['inner', 'n']), c);
+  const parent = groupSelection(c, ['g', 'l'], 'outer', '父组');
+  assert.deepEqual(expandSelection(parent, ['outer']), ['outer', 'g', 'n', 'f', 'l']);
+  assert.deepEqual(c, read());
+});
+
+test('ungroup retains child wires, old section metadata and the free view', () => {
+  const c = read();
+  c.metadata = { sections: [{ id: 's' }] };
+  const inside = { id: 'inside', fromNode: 'n', toNode: 'f' };
+  c.edges.push(inside);
+  const result = ungroupSelection(c, ['g', 'n']);
+  assert.deepEqual(result.nodes, c.nodes.slice(1));
+  assert.deepEqual(result.edges, [inside]);
+  assert.deepEqual(result.metadata, c.metadata);
+  assert.ok(isFreeCanvas(parseCanvas(JSON.stringify(result))));
+});
+
+test('duplication remaps only internal edges, keeps extension fields and omits duplicate labels', () => {
+  const c = read();
+  c.nodes[1].nodeLabel = 'N1';
+  c.edges.push({ ...c.edges[0], id: 'inner', fromNode: 'n', toNode: 'f' });
+  let id = 0;
+  const { canvas, ids } = duplicateSelection(c, ['g', 'f'], () => String(++id), 800, -50);
+  assert.deepEqual(ids, ['1', '2', '3']);
+  assert.equal(canvas.nodes[5].nodeLabel, undefined);
+  assert.equal(canvas.nodes[6].subpath, '#玩家');
+  assert.equal(canvas.nodes[5].x, 800);
+  assert.equal(canvas.nodes[5].y, -50);
+  assert.deepEqual(canvas.edges.slice(2), [{ ...c.edges[1], id: '4', fromNode: '2', toNode: '3' }]);
+  assert.equal(c.nodes[1].nodeLabel, 'N1');
+});
+
+test('alignment and packing treat group and nested cards as one object', () => {
+  const c = groupSelection(read(), ['n', 'f'], 'inner', 'nested');
+  for (const mode of ['row', 'column', 'grid', 'left', 'right', 'top', 'bottom', 'center', 'middle', 'width', 'height']) {
+    const [g, inner, n, f, l] = alignSelection(c, c.nodes.map(n => n.id), mode).nodes;
+    assert.equal(n.x - g.x, 80, mode);
+    assert.equal(n.y - g.y, 60, mode);
+    assert.equal(f.x - n.x, 250, mode);
+    assert.equal(inner.x - g.x, 56, mode);
+    assert.equal(inner.width, c.nodes[1].width, mode);
+    if (mode === 'width' || mode === 'height') assert.equal(l[mode], g[mode]);
+    if (mode === 'row') assert.deepEqual([l.y, l.x - g.x - g.width], [g.y, 48]);
+    if (mode === 'column') assert.deepEqual([l.x, l.y - g.y - g.height], [g.x, 48]);
+    if (mode === 'right') assert.equal(l.x + l.width, g.x + g.width);
+    if (mode === 'bottom') assert.equal(l.y + l.height, g.y + g.height);
+  }
+});
+
+test('three separate cards distribute with equal gaps and pack into a grid', () => {
+  const c = read();
+  c.nodes.shift();
+  c.nodes[2].x = 600;
+  c.nodes[1].y = 250;
+  c.nodes[2].y = 500;
+  const ids = ['n', 'f', 'l'];
+  for (const [mode, axis, size] of [['horizontal', 'x', 'width'], ['vertical', 'y', 'height']]) {
+    const [a, b, d] = alignSelection(c, ids, mode).nodes;
+    assert.equal(b[axis] - a[axis] - a[size], d[axis] - b[axis] - b[size]);
+  }
+  const [a, b, d] = alignSelection(c, ids, 'grid').nodes;
+  assert.equal(a.x, d.x);
+  assert.equal(a.y, b.y);
+  assert.ok(d.y > a.y + a.height);
+});
+
+test('note cards resolve headings and paragraphs without matching fenced examples', () => {
+  const note = '# A\r\n~~~md\r\n## B\r\n~~~\r\n## B\r\n正文 ^b\r\n### 子标题\r\n补充\r\n## C\r\n结束';
+  assert.equal(noteExcerpt(note, '#B'), '## B\n正文 ^b\n### 子标题\n补充');
+  assert.equal(noteExcerpt(note, '#^b'), '正文');
+  assert.equal(noteExcerpt(note, '#missing'), note);
+  assert.equal(noteExcerpt('段落\n\n^block', '#^block'), '段落');
 });
