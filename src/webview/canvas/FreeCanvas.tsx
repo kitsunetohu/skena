@@ -136,7 +136,8 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
     }}>
     <NodeResizer keepAspectRatio={proportional} isVisible={selected && !locked} minWidth={70} minHeight={40}
       onResizeEnd={(_, box) => data.resize(n.id, box)} />
-    {sides.map(side => <Handle key={side} id={side} position={side} type="source" />)}
+    {sides.map(side => <Handle key={side} id={side} position={side} type="source"
+      isConnectableStart={selected && !locked} />)}
     {editing ? <textarea className="nodrag nowheel" autoFocus onFocus={e => e.target.select()} defaultValue={original}
       onKeyDown={e => {
         e.stopPropagation();

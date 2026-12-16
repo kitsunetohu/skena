@@ -119,6 +119,30 @@ try {
     const first = ui.locator('[data-id="a"].react-flow__node');
     await first.waitFor();
     await page.waitForTimeout(400);
+    const second = ui.locator('[data-id="b"].react-flow__node');
+    const dots = ui.locator('.react-flow__handle');
+    const visibleDots = () => dots.evaluateAll(items => items.filter(el => Number(getComputedStyle(el).opacity) > 0).length);
+    await first.hover();
+    assert.equal(await visibleDots(), 0);
+    await first.click();
+    await page.waitForTimeout(150);
+    assert.equal(await visibleDots(), 4);
+    if (side) {
+      const start = await first.locator('.react-flow__handle-right').boundingBox();
+      const end = await second.locator('.react-flow__handle-left').boundingBox();
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 15 });
+      await page.waitForTimeout(160);
+      assert.equal(await visibleDots(), 5);
+      await page.mouse.up();
+      await ui.getByText('已保存', { exact: true }).waitFor();
+      assert.equal(board().edges[0].toNode, 'b');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+      assert.equal(await visibleDots(), 0);
+      await ui.locator('.react-flow__edge-path').waitFor({ state: 'attached' });
+    }
     await first.dblclick();
     await ui.locator('.free-card textarea').fill('已编辑 **正文**');
     await page.keyboard.press('Control+Enter');

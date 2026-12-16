@@ -117,7 +117,20 @@
 .free-file, .free-link { display: flex; gap: 8px; align-items: center; }
 .free-file { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 .free-link a { color: var(--violet); }
-.free-canvas .react-flow__handle { background: var(--violet); border-color: var(--surface); width: 10px; height: 10px; }
+.free-canvas .free-card .react-flow__handle {
+  background: var(--violet);
+  border-color: var(--surface);
+  width: 10px;
+  height: 10px;
+  transition: opacity 100ms ease;
+}
+/* Keep handles measurable for routing, overriding the research view's hover rule. */
+.free-canvas .free-card .react-flow__handle:not(.connectablestart):not(.connectingto) {
+  opacity: 0 !important;
+}
+.free-canvas .free-card .react-flow__handle:is(.connectablestart, .connectingto) {
+  opacity: 1;
+}
 .free-canvas .react-flow__resize-control.line { border-color: transparent; }
 .free-canvas .react-flow__resize-control.handle {
   width: 8px;

@@ -7,7 +7,7 @@ import { zipSync } from 'fflate';
 process.chdir(dirname(fileURLToPath(import.meta.url)));
 const dist = resolve('../dist/desktop');
 const plugin = dist + '/plugins/skena-canvas';
-const version = '1.0.5';
+const version = '1.0.6';
 function json(file, data) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
