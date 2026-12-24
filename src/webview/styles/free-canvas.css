@@ -113,6 +113,7 @@
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .free-body .skena-markdown li { margin: 0; }
+.free-body .skena-markdown img { max-width: 100%; display: block; }
 .free-body > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .free-file, .free-link { display: flex; gap: 8px; align-items: center; }
 .free-file { color: var(--muted); font-size: 13px; margin-bottom: 10px; }

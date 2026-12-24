@@ -1,6 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { OpenAIExtensions } from '@openai/mcp-extensions/app';
+import { setImages } from './preview.jsx';
+import { imagePicker } from './picker.mjs';
 import { decode } from './board.mjs';
 import { App } from '@modelcontextprotocol/ext-apps';
 import { FreeCanvas } from '../src/webview/canvas/FreeCanvas';
@@ -24,6 +26,13 @@ let session, revision = '', generation = 0, epoch = 0;
 let saving = false, reading = false, dirty = false, pressed = false;
 let clipboard = '';
 function show(message) { status.textContent = message; }
+const pickImages = imagePicker(setImages, show);
+function updateImages(result, board) {
+  if (hostUri) {
+    try { pickImages(board); } catch { setImages({}); }
+  }
+  else if (result._meta?.images) setImages(result._meta.images);
+}
 function emit(type, detail) { window.dispatchEvent(new CustomEvent('skena:' + type, { detail })); }
 async function fileRpc(name, args) {
   const resources = extensions.resources;
@@ -77,6 +86,7 @@ async function send(message) {
     try {
       const r = await rpc('save_canvas', { json: JSON.stringify(message.canvas) });
       revision = r.structuredContent.revision;
+      updateImages(r, message.canvas);
       saving = dirty = false;
       reload.hidden = true;
       armed = false;
@@ -115,6 +125,7 @@ function syncStatus(text) {
   }
 }
 function display(r) {
+  updateImages(r, r._meta.board);
   revision = r.structuredContent.revision;
   readOnly = taskReadOnly || !!r._meta.readOnly;
   root.render(<FreeCanvas themeControl={<ThemeControl save={theme => rpc('set_canvas_theme', { theme })} />} key={mount} readOnly={readOnly} canvas={r._meta.board} version={++generation}
@@ -208,6 +219,7 @@ if (document.body.hasAttribute('data-sidebar')) {
       return 'busy';
     }
     if (reading) return 'reading';
+    setImages({});
     session = m.token;
     revision = '';
     mount++;

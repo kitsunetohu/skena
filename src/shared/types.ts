@@ -687,6 +687,7 @@ export interface MsgExportThemeResult { type: 'exportThemeResult'; requestId: st
 // - Webview → Host messages
 
 export interface MsgRequestFile {
+  canvasImage?: boolean;
   type: 'requestFile';
   requestId: RequestId;
   uri: string;

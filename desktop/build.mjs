@@ -28,7 +28,7 @@ const ui = await build({
 const get = ext => ui.outputFiles.find(f => f.path.endsWith(ext)).text;
 const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>${get('.css')}</style></head>
 <body><header><strong>Skena Canvas</strong><output role="status">正在打开…</output>
-<button id="reload" hidden>重新加载</button><button id="expand" hidden>全屏</button></header>
+<button id="images" hidden title="选择画布引用的同名图片，可多选，仅在当前页显示">载入图片</button><button id="reload" hidden>重新加载</button><button id="expand" hidden>全屏</button></header>
 <main></main><script>${get('.js').replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 writeFileSync(plugin + '/canvas.html', html);
 copyFileSync('../LICENSE', plugin + '/LICENSE');

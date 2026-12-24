@@ -20,12 +20,14 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import { useFileContent } from '../hooks/useFileContent';
+import { imagePath } from '../../shared/canvasImage';
 import { normalizeMath } from '../../shared/mathDelims';
 import { hrefToOpenTarget } from '../../shared/markdownHref';
 import { markdownUrlTransform } from './markdownUrlTransform';
 
 interface MarkdownRendererProps {
   content: string;
+  canvasImages?: boolean;
   /** - canvas URI of the .md file, used to resolve relative image paths */
   baseUri?: string;
 }
@@ -60,19 +62,19 @@ function resolveImageSrc(src: string, baseUri: string | undefined): string | nul
   return dir + cleanSrc;
 }
 
-function InlineImage({ uri, alt }: { uri: string; alt: string }): JSX.Element {
-  const { status, resourceUri, error } = useFileContent(uri);
+function InlineImage({ uri, alt, canvasImage }: { uri: string; alt: string; canvasImage?: boolean }): JSX.Element {
+  const { status, resourceUri, error } = useFileContent(uri, canvasImage);
   if (status === 'idle' || status === 'loading') {
     return <span style={{ opacity: 0.3, fontSize: '0.75em' }}>[…]</span>;
   }
   if (!resourceUri) {
     const detail = status === 'error' ? `error: ${error}` : `loaded, no resourceUri`;
-    return <span style={{ opacity: 0.4, fontSize: '0.75em' }} title={`${uri} — ${detail}`}>[img?]</span>;
+    return <span style={{ opacity: 0.4, fontSize: '0.75em' }} title={`${uri} — ${detail}`}>{alt || '[img?]'}</span>;
   }
-  return <img src={resourceUri} alt={alt} style={{ maxWidth: '100%', display: 'block' }} />;
+  return <img src={resourceUri} draggable={false} alt={alt} style={{ maxWidth: '100%', display: 'block' }} />;
 }
 
-function MarkdownRendererInner({ content, baseUri }: MarkdownRendererProps): JSX.Element {
+function MarkdownRendererInner({ content, baseUri, canvasImages }: MarkdownRendererProps): JSX.Element {
   const components = useMemo(() => ({
     a: ({ href, children }: React.HTMLProps<HTMLAnchorElement>) => (
       <a
@@ -91,6 +93,9 @@ function MarkdownRendererInner({ content, baseUri }: MarkdownRendererProps): JSX
       </a>
     ),
     img: ({ src, alt, title }: React.HTMLProps<HTMLImageElement>) => {
+      if (canvasImages && src && !ABSOLUTE.test(src)) {
+        return imagePath(src) ? <InlineImage uri={src} alt={alt ?? ''} canvasImage /> : <span>{alt || '图片'}</span>;
+      }
       const resolved = resolveImageSrc(src ?? '', baseUri);
       if (resolved === null) {
         // - title carries the reason an image the host could not read stays broken
@@ -98,7 +103,7 @@ function MarkdownRendererInner({ content, baseUri }: MarkdownRendererProps): JSX
       }
       return <InlineImage uri={resolved} alt={alt ?? ''} />;
     },
-  }), [baseUri]);
+  }), [baseUri, canvasImages]);
 
   // - rewrite \(…\) / \[…\] LaTeX delimiters to $ / $$ so remark-math renders them (papers exported
   //   without dollar signs), and put a display $$ glued to text on its own line

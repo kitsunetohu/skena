@@ -57,8 +57,8 @@ function generateRequestId(): string {
  * Auto re-fetches when the underlying file changes on disk.
  * @param uri  - vault:// URI or project-relative path. Undefined = skip.
  */
-export function useFileContent(uri: string | undefined): FileContentState {
-  const key = uri ? normalizeUri(uri) : undefined;
+export function useFileContent(uri: string | undefined, canvasImage = false): FileContentState {
+  const key = uri ? (canvasImage ? 'image:' + uri : normalizeUri(uri)) : undefined;
 
   const [state, setState] = useState<FileContentState>(() =>
     key ? (cache.get(key) ?? IDLE) : IDLE
@@ -69,7 +69,7 @@ export function useFileContent(uri: string | undefined): FileContentState {
 
   // ─── main fetch effect ────────────────────────────────────────────────────
   useEffect(() => {
-    if (!key || !uri) return;
+    if (!key || !uri) { setState(IDLE); return; }
 
     // - cache hit — serve immediately
     const cached = cache.get(key);
@@ -85,7 +85,7 @@ export function useFileContent(uri: string | undefined): FileContentState {
     const requestId = generateRequestId();
 
     setState(LOADING);
-    vscodePostMessage({ type: 'requestFile', requestId, uri });
+    vscodePostMessage({ type: 'requestFile', requestId, uri, canvasImage });
 
     const handler = (e: Event) => {
       if (aborted) return;
@@ -125,7 +125,7 @@ export function useFileContent(uri: string | undefined): FileContentState {
       aborted = true;
       window.removeEventListener('skena:fileResponse', handler);
     };
-  }, [key, uri, fetchVersion]);
+  }, [key, uri, fetchVersion, canvasImage]);
 
   // ─── file-invalidation effect ─────────────────────────────────────────────
   useEffect(() => {
@@ -133,7 +133,7 @@ export function useFileContent(uri: string | undefined): FileContentState {
 
     const handler = (e: Event) => {
       const changedUri = (e as CustomEvent<string>).detail;
-      if (normalizeUri(changedUri) !== key) return;
+      if (normalizeUri(changedUri) !== normalizeUri(uri)) return;
       cache.delete(key);
       setFetchVersion(v => v + 1);
     };
@@ -148,6 +148,8 @@ export function useFileContent(uri: string | undefined): FileContentState {
 /** - manually invalidate a cached URI (e.g. after external edit) */
 export function invalidateFileCache(uri: string): void {
   cache.delete(normalizeUri(uri));
+  cache.delete('image:' + uri);
+  cache.delete('image:./' + normalizeUri(uri));
 }
 
 /** - the text of a markdown file an open preview has already loaded; nothing is fetched */

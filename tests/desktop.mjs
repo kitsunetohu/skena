@@ -1,4 +1,5 @@
 // Run after npm --prefix desktop run build. Real stdio, files and Chromium, simulated iframe parent.
+import { checkImages, checkImageBoundary } from './desktop-images.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -214,9 +215,11 @@ try {
       await page.waitForTimeout(450);
       await page.screenshot({ path: join(root, 'demo.png') });
     }
+    await checkImages({ tmp, file, clientPage: page, ui, side });
     await page.close();
     console.log(host, 'passed — open, render, edit, annotate, cross-host reply, refresh, reject stale save');
   }
+  await checkImageBoundary(tmp, chat);
 } finally {
   await browser?.close();
   await client.close();

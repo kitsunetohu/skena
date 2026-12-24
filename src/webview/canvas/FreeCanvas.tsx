@@ -116,15 +116,16 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
   const locked = React.useContext(readonlyContext);
   const proportional = React.useContext(shiftContext);
   const group = n.type === 'group';
-  const file = useFileContent(n.type === 'file' ? n.file : group ? n.background : undefined);
+  const reference = n.type === 'file' ? n.file : group && typeof n.background === 'string' ? n.background : undefined;
+  const file = useFileContent(reference, group || /\.(svg|png|jpe?g|gif|webp)$/i.test(reference ?? ''));
   const [editing, setEditing] = useState(false);
   useEffect(() => {
     if (!selected || locked) return;
-    const edit = () => n.type === 'file' ? data.open(n.file) : setEditing(true);
+    const edit = () => n.type === 'file' && data.allowLinks ? data.open(n.file) : setEditing(true);
     window.addEventListener('free:edit', edit);
     return () => window.removeEventListener('free:edit', edit);
   }, [data, selected, locked, n]);
-  const original = n.type === 'text' ? n.text : group ? n.label : n.type === 'link' ? n.url : '';
+  const original = n.type === 'text' ? n.text : group ? n.label : n.type === 'link' ? n.url : n.type === 'file' ? n.file : '';
   const accent = cardColor(n.color);
   const pendingNote = n.color === '3' && annotation(n)?.resolved === false;
   const style = {
@@ -136,7 +137,7 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
   return <div className={'free-card' + (group ? ' free-group' : '') + (accent ? ' tinted' : '') + (pendingNote ? ' pending-note' : '')}
     style={style} onDoubleClick={e => {
       e.stopPropagation();
-      if (n.type === 'file') data.open(n.file);
+      if (n.type === 'file' && data.allowLinks) data.open(n.file);
       else if (!locked) setEditing(true);
     }}>
     <NodeResizer keepAspectRatio={proportional} isVisible={selected && !locked} minWidth={70} minHeight={40}
@@ -148,7 +149,7 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
         e.stopPropagation();
         if (e.nativeEvent.isComposing) return;
         if (e.key === 'Escape') { e.currentTarget.dataset.cancel = '1'; e.currentTarget.blur(); }
-        if (e.key === 'Enter' && (group || n.type === 'link' || e.ctrlKey || e.metaKey)) e.currentTarget.blur();
+        if (e.key === 'Enter' && (group || n.type === 'link' || n.type === 'file' || e.ctrlKey || e.metaKey)) e.currentTarget.blur();
       }}
       onBlur={e => {
         if (!e.target.dataset.cancel && e.target.value !== original) data.edit(n.id, e.target.value);
@@ -156,7 +157,7 @@ function Card({ data, selected }: NodeProps<FlowCard>) {
       }} /> :
       group ? <span className="free-title">{n.label}</span> :
       <div className={selected ? 'free-body nowheel' : 'free-body'}>
-        {n.type === 'text' && <MarkdownRenderer content={n.text} />}
+        {n.type === 'text' && <MarkdownRenderer content={n.text} canvasImages />}
         {n.type === 'file' && (file.fileType === 'image' && file.resourceUri
           ? <img src={file.resourceUri} alt={n.file} draggable={false} />
           : <><div className="free-file"><CanvasIcon name="file-text" />{n.file}</div>
@@ -264,7 +265,7 @@ export function FreeCanvas({ themeControl, canvas, version, send, onFocus, onSyn
           card, allowLinks: localFiles, open: uri => send({ type: 'openFile', uri }),
           resize: (id, { x, y, width, height }) => patch(id, { x, y, width, height }),
           edit: (id, value) => patch(id, card.type === 'group' ? { label: value } :
-            card.type === 'link' ? { url: value } : { text: value }),
+            card.type === 'link' ? { url: value } : card.type === 'file' ? { file: value } : { text: value }),
         },
       }));
     });

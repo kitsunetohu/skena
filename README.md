@@ -23,6 +23,12 @@
 
 在 Windows x64 的 CodeBuddy CN 本地窗口实测过打开画布、编辑文字、添加批注和保存后重开。受限模式可直接渲染。SSH 远程窗口尚未验证。可信工作区启动扩展时会自动部署 `.vscode/skena-mcp.js` 并更新 `.mcp.json`，CodeBuddy 可能提示审批。
 
+## 在画布中显示本地图片
+
+把 `assets` 目录放在 `.canvas` 旁边。在文字卡片中写 `![数据库](./assets/postgresql.svg)`，或把相同的路径填入文件节点的 `file`、分组的 `background`。PNG 也可以。双击文字卡片仍可编辑 Markdown，保存时只保留引用。
+
+VS Code 和 CodeBuddy CN 在可信工作区加载图片。桌面端通过 `open_canvas` 或本机浏览器打开时自动预览。直接点击文件链接打开的面板只有当前文件的权限，可点「载入图片」选择同名图片。详见[图片权限与限制](desktop/README.md#本地图片)。
+
 ## 把问题留在卡片旁边
 
 右键「选择地点」，点「批注」，输入「如果云层太厚，有哪些室内备选活动？」并按 Ctrl+Enter。浅黄色的批注会通过连线指向相关内容。

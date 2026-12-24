@@ -44,6 +44,8 @@ import { formatAttachments } from '../shared/chatAttachments';
 import { attachmentBlocks } from './chat-attachments';
 import { EFFORT_LEVELS, shownEffort } from '../shared/aiEffort';
 import { migrateChatUI, type ChatUIState } from '../shared/chatUIState';
+import { imagePath } from '../shared/canvasImage';
+import { readCanvasImage } from './canvasImage';
 import { freeFilePath } from './freeFilePath';
 import { AUDIO_TYPES, VIDEO_TYPES } from '../shared/media';
 import { buildDroppedNode } from './dropNodes';
@@ -487,7 +489,7 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
           manager.startPolling();
           break;
         }
-        case 'requestFile':  await this.handleRequestFile(msg, panel, document, resolver, canvasDir); break;
+        case 'requestFile':  await this.handleRequestFile(msg, panel, document, resolver, canvasDir, vaultRoot ?? workspace); break;
         // - an event a node's page sent: kept for canvas_events (nodeChannel.ts)
         case 'nodeEvent': {
           if (!channelData(msg.data)) break;
@@ -1044,8 +1046,31 @@ export class SkenaEditorProvider implements vscode.CustomEditorProvider<SkenaDoc
     document: SkenaDocument,
     resolver: FileResolver,
     canvasDir: string,
+    imageRoot?: string,
   ): Promise<void> {
     const send = (m: HostToWebview) => panel.webview.postMessage(m);
+    if (msg.canvasImage && !msg.uri.startsWith('vault://')) {
+      // Explicit ./ paths always use the canvas directory. Obsidian also stores
+      // bare file references relative to the vault, and the picker can emit ../.
+      const root = imageRoot ?? canvasDir;
+      let relative = imagePath(msg.uri);
+      let base = canvasDir;
+      if (!msg.uri.startsWith('./') && !/^[\\/]{2}/.test(msg.uri)) {
+        const target = resolver.resolve(msg.uri, canvasDir);
+        if (target && !target.isNotion) {
+          const fromRoot = imagePath(path.relative(root, target.fsPath));
+          if (fromRoot && (!relative || existsSync(target.fsPath))) {
+            base = root;
+            relative = fromRoot;
+          }
+        }
+      }
+      const image = relative && await readCanvasImage(base, relative).catch(() => undefined);
+      const request = { requestId: msg.requestId, uri: msg.uri };
+      if (!image) send({ ...request, type: 'fileError', error: 'NOT_FOUND' });
+      else send({ ...request, type: 'fileContent', content: '', fileType: 'image', resourceUri: image.uri });
+      return;
+    }
     const resolved = resolver.resolve(msg.uri, canvasDir);
 
     if (!resolved) {

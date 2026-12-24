@@ -6,6 +6,9 @@ import { withCanvasLock } from '../src/extension/canvasLock';
 import { decode, limit } from './board.mjs';
 import { pendingNotes, updateNote } from '../src/shared/annotations';
 
+import { readCanvasImage } from '../src/extension/canvasImage';
+import { totalLimit } from '../src/shared/canvasImage';
+import { imageRefs } from './images.mjs';
 import { tools } from './tools.mjs';
 export { uri, tools } from './tools.mjs';
 const sessions = new Map();
@@ -30,13 +33,17 @@ async function execute(name, args) {
   if (editor && !session) throw Error('会话已结束，请重新打开画布。');
   const file = await localFile(editor ? session : args.path);
   if (editor && file !== session) throw Error('文件路径已改变，请重新打开。');
-  return withCanvasLock(file, 'desktop', async held => {
+  let preview, previous;
+  const response = await withCanvasLock(file, 'desktop', async held => {
     if ((await stat(file)).size > limit) throw Error('画布超过 512 KiB。');
     const raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await readFile(file));
     const revision = hash(raw);
     if (name === 'refresh_canvas' && revision === args.revision) return result('无变化', { revision });
     const board = decode(raw);
-    if (name === 'refresh_canvas') return result('已刷新', { revision }, { board });
+    if (name === 'refresh_canvas') {
+      preview = board;
+      return result('已刷新', { revision }, { board });
+    }
     if (name === 'save_canvas' || name === 'reply_canvas') {
       if (revision !== args.revision) throw Error('磁盘文件已更新，未覆盖。请检查改动后重新加载。');
       const next = name === 'save_canvas' ? decode(args.json) :
@@ -47,6 +54,7 @@ async function execute(name, args) {
         await held();
         if (hash(await readFile(file)) !== revision) throw Error('文件已变化，未覆盖。');
       });
+      if (name === 'save_canvas') { preview = next; previous = board; }
       return result('已保存', { revision: hash(json) });
     }
     const notes = pendingNotes(board);
@@ -59,6 +67,25 @@ async function execute(name, args) {
     sessions.set(token, file);
     return result(title + '\n' + JSON.stringify(summary.pending), summary, { session: token });
   });
+  // No caller-supplied file argument. Derive the allowlist from the committed
+  // snapshot, outside the write lock. Only private UI responses carry pixels.
+  if (preview) {
+    try {
+      const refs = imageRefs(preview);
+      if (previous && JSON.stringify(imageRefs(previous)) === JSON.stringify(refs)) return response;
+      const images = {};
+      let remaining = totalLimit;
+      for (const ref of refs) {
+        const image = await readCanvasImage(path.dirname(file), ref, remaining).catch(() => undefined);
+        if (!image) continue;
+        images[ref] = image.uri;
+        remaining -= image.size;
+        if (!remaining) break;
+      }
+      response._meta = { ...response._meta, images };
+    } catch { /* A preview failure cannot turn a committed save into a failed one. */ }
+  }
+  return response;
 }
 
 export async function call(name, args) {
